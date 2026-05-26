@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Подтверждение деактивации плана</h1>
+        <p class="center-text">Следующий план будет деактивирован. При деактивации плана прогресс будет утерян. Позже вы сможете заново активировать план и начать первого дня. Вы уверены?</p>
+        {% include 'plan_card.html' with plan=plan is_owner=True %}
+        <div class="spacer"></div>
+        <div style="display: flex; justify-content: center; gap: 20px;">
+            <form method="post" action="{% url 'plan_deactivate' plan.id %}" style="display: block; width: 100%;">
+                {% csrf_token %}
+                <button type="submit" class="btn">Да, деактивировать</button>
+            </form>
+            <a href="{% url 'plan_detail' plan.id %}" class="btn">Отмена</a>
+        </div>
+    </div>
+{% endblock %}

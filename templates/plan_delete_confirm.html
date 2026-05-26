@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Подтверждение удаления плана</h1>
+        <p class="center-text">Следующий план будет удалён. Это действие нельзя отменить. Вы уверены?</p>
+        {% include 'plan_card.html' with plan=plan is_owner=True %}
+        <div class="spacer"></div>
+        <div style="display: flex; justify-content: center; gap: 20px;">
+            <form method="post" action="{% url 'plan_delete' plan.id %}" style="display: block; width: 100%;">
+                {% csrf_token %}
+                <button type="submit" class="btn">Да, удалить</button>
+            </form>
+            <a href="{% url 'plan_detail' plan.id %}" class="btn">Отмена</a>
+        </div>
+    </div>
+{% endblock %}

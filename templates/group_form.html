@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Комплексы упражнений</h1>
+        <form method="post">
+            {% csrf_token %}
+            {% for form in formset %}
+                {{ form.id }}
+                {{ formset.management_form }}
+                <div class="group-block">
+                    {{ form.name.label_tag }}
+                    {{ form.name }}
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-around; margin-top: 10px;">
+                        <div style="text-align: center;">Пн<br>{{ form.monday }}</div>
+                        <div style="text-align: center;">Вт<br>{{ form.tuesday }}</div>
+                        <div style="text-align: center;">Ср<br>{{ form.wednesday }}</div>
+                        <div style="text-align: center;">Чт<br>{{ form.thursday }}</div>
+                        <div style="text-align: center;">Пт<br>{{ form.friday }}</div>
+                        <div style="text-align: center;">Сб<br>{{ form.saturday }}</div>
+                        <div style="text-align: center;">Вс<br>{{ form.sunday }}</div>
+                    </div>
+                    {% if form.errors %}
+                        <div class="spacer">
+                            <div style="display: block; width: 100%; background: #460606; padding: 15px; border-radius: 5px; font-size: 1.1rem; border: none;">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <div class="spacer"></div>
+            <div style="display: flex; justify-content: center; gap: 20px;">
+                <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
+                <button type="submit" class="btn">Далее</button>
+            </div>
+            
+        </form>
+    </div>
+{% endblock %}

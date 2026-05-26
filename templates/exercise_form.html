@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Упражнения для комплекса {{ group.name }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {% for form in formset %}
+                {{ form.id }}
+                <div id="group-{{ forloop.counter0 }}" class="group-block {% if forloop.counter0 >= existing_count %}hidden{% endif %}">
+                    {{ form.as_ul }}
+                    {% if form.errors %}
+                        <div class="spacer">
+                            <div style="display: block; width: 100%; background: #460606; padding: 15px; border-radius: 5px; font-size: 1.1rem; border: none;">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="button" id="add-exercise" class="btn">Добавить упражнение</button>
+            <button type="button" id="remove-exercise" class="btn">Убрать упражнение</button>
+            <button type="submit" class="btn">Далее</button>
+        </form>
+    </div>
+    <script>
+        const planProgress = Number('{{ plan_progress }}');
+        let visibleExercises = {{existing_count}};
+        if (visibleExercises === 0) visibleExercises = 1;
+        const maxExercises = 20;
+
+        document.getElementById('add-exercise').onclick = () => {
+            const hiddenBlocks = Array.from(document.querySelectorAll('.group-block.hidden'));
+            if (hiddenBlocks.length > 0) {
+                const firstHidden = hiddenBlocks[0];
+                
+                // Включаем поля
+                firstHidden.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
+                
+                // Устанавливаем прогресс
+                const progressField = firstHidden.querySelector('input[name$="-progress"]');
+                if (progressField) progressField.value = planProgress;
+                
+                firstHidden.classList.remove('hidden');
+            }
+        };
+
+        document.getElementById('remove-exercise').onclick = () => {
+            const visibleBlocks = Array.from(document.querySelectorAll('.group-block:not(.hidden)'));
+            if (visibleBlocks.length > 1) {
+                const lastBlock = visibleBlocks[visibleBlocks.length - 1];
+                
+                // Очищаем и отключаем поля
+                const inputs = lastBlock.querySelectorAll('input, select, textarea');
+                inputs.forEach(input => {
+                    if (input.name && input.name.includes('progress')) {
+                        input.value = planProgress;
+                    } else if (input.tagName === 'SELECT') {
+                        input.value = 'reps';
+                    } else {
+                        input.value = '';
+                    }
+                    input.disabled = true;
+                });
+                
+                lastBlock.classList.add('hidden');
+            }
+        };
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Отключаем все поля в скрытых блоках
+            document.querySelectorAll('.group-block.hidden').forEach(block => {
+                block.querySelectorAll('input, select, textarea').forEach(field => {
+                    field.disabled = true;
+                });
+            });
+            
+            // Заполняем прогресс
+            document.querySelectorAll('input[name$="-progress"]').forEach(input => {
+                if (!input.value || input.value === '') {
+                    input.value = planProgress;
+                }
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Проверяем, есть ли видимые формы
+            const visibleForms = document.querySelectorAll('.group-block:not(.hidden)');
+            if (visibleForms.length === 0) {
+                // Создаём первую форму через кнопку "Добавить"
+                const addButton = document.getElementById('add-exercise');
+                if (addButton) {
+                    addButton.click();
+                }
+            }
+        });
+    </script>
+{% endblock %}

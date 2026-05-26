@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="slim-content">
+        <h1>Регистрация</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_ul }}
+            <div class="spacer"></div>
+        <button type="submit" class="btn">Зарегистрироваться</button>
+        </form>
+        <a href="/accounts/login/" class="btn">Вход</a>
+    </div>
+{% endblock %}

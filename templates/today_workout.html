@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="wide-content">
+    <h1>Тренировка на сегодня</h1>
+    {% if ex_to_do %}
+        <div class="table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Упражнение</th>
+                        <th>Количество</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in ex_to_do %}
+                        <tr>
+                            {% for elem in line %}
+                                <td>{{elem}}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="spacer">
+            {% for message in messages %}
+                <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+        {% if has_log %}
+        <form method="post" action="{% url 'log_today_delete' %}">
+            {% csrf_token %}
+            <div class="button-group">
+                <button type="submit" class="btn">Отмена</button>
+            </div>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'log_a_day' %}">
+            {% csrf_token %}
+            <div class="button-group">
+                <button type="submit" name="status" value="done" class="btn">Выполнено</button>
+                <button type="submit" name="status" value="partial" class="btn">Частично</button>
+                <button type="submit" name="status" value="undone" class="btn">Не выполнено</button>
+            </div>
+        </form>
+        {% endif %}
+    {% else %}
+        <h4>Сегодня отдых</h4>
+        <div class="spacer">
+            {% for message in messages %}
+                <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

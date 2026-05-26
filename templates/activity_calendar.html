@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="wide-content">
+    <h1>Календарь активности</h1>
+    <div style="display: flex; justify-content: center; gap: 20px;">
+        <a href="{{prev}}" class="btn">Предыдущий месяц</a>
+        <a href="{{next}}" class="btn">Следующий месяц</a>
+    </div>
+    <h4>{{ text_date }}</h4>
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Пн</th>
+                    <th>Вт</th>
+                    <th>Ср</th>
+                    <th>Чт</th>
+                    <th>Пт</th>
+                    <th>Сб</th>
+                    <th>Вс</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for week in activity_calendar %}
+                    <tr>
+                        {% for day in week %}
+                            {% if day.0 != 0 %}
+                                {% if day.1 == 'done' %}
+                                    <td class="green"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
+                                {% elif day.1 == 'rest' %}
+                                    <td class="blue"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
+                                {% elif day.1 == 'partial' %}
+                                    <td class="yellow"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
+                                {% elif day.1 == 'undone' %}
+                                    <td class="red"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
+                                {% else %}
+                                    <td><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
+                                {% endif %}
+                            {% else %}
+                                <td></td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><span class="legend-color done"></span> Выполнено</div>
+        <div class="legend-item"><span class="legend-color partial"></span> Частично</div>
+        <div class="legend-item"><span class="legend-color undone"></span> Не выполнено</div>
+        <div class="legend-item"><span class="legend-color rest"></span> Отдых</div>
+    </div>
+    <h3>Для внесения отметки, выберите день.</h3>
+    <div class="spacer">
+        {% for message in messages %}
+            <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% if selected_day %}
+        <h4>{{ selected_text_date }}</h4>
+        <form method="post" action="{% url 'log_a_day' %}">
+            <input type="hidden" name="day" value="{{ selected_day }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            {% csrf_token %}
+            <div class="button-group">
+                <button type="submit" name="status" value="done" class="btn">Выполнено</button>
+                <button type="submit" name="status" value="partial" class="btn">Частично</button>
+                <button type="submit" name="status" value="undone" class="btn">Не выполнено</button>
+                <button type="submit" name="status" value="rest" class="btn">Отдых</button>
+            </div>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

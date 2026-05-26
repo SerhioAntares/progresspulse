@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="slim-content">
+        <h1>Здравствуй, {{ user.username }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_ul }}
+        <div class="spacer">
+            {% if messages %} 
+                {% for message in messages %}
+                    <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        <button type="submit" class="btn">Сохранить</button>
+        </form>
+        <a href="{% url 'password_change' %}" class="btn">Сменить пароль</a>
+        <a href="{% url 'logout' %}" class="btn">Выход</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,34 @@
+<div class="wide-content">
+    <a href="{% url 'plan_detail' plan.id %}" style="text-decoration: none;">
+
+        {% if plan.status == 'active' %}
+            <div class="group-block-green">
+        {% elif plan.status == 'inactive' %}
+            <div class="group-block">
+        {% elif plan.status == 'completed' %}
+            <div class="group-block-dark">
+        {% endif %}
+                <div style="display: flex; flex-wrap: wrap;justify-content: space-between;">
+                    <div>{{ plan.name }}</div>
+                    <div>{{ likes_counter }}</div>
+                </div>
+                <br>
+                Прогресс: +{{ plan.progress }}% в день<br>
+                Количество комплексов: {{ plan.groups.count }}<br>
+                Количество упражнений: {{ plan.total_exercises }}<br>
+                {% if is_owner %}Публичный: 
+                    {% if plan.is_public %}
+                        <span style="color: #227536;">Да</span><br>
+                    {% else %}
+                        <span style="color: #e72a2a;">Нет</span><br>
+                    {% endif %}
+                {% else %}
+                Автор: {{ plan.user.username }}<br>
+                {% endif %}
+                <br>
+                {% if plan.description %}
+                    {{ plan.description|truncatechars:100 }}<br>
+                {% endif %}
+            </div>
+    </a>
+</div>

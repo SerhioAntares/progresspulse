@@ -1,0 +1,442 @@
+/*Этот файл задаёт стиль страниц*/
+* { /*Относится ко всем элементам*/
+    margin: 0; /*Обнуляем отступы*/
+    padding: 0; /*Обнуляем отступы*/
+    box-sizing: border-box; /*Заставляем ширину блока считаться вместе с рамкой и отступами*/
+}
+
+body { /*Вся страница*/
+    background: #1a1a1a; /*Красим в тёмный*/
+    font-family: 'Montserrat', sans-serif; /*Задаём шрифт*/
+}
+
+
+.mobile-header { /*Шапка для мобильных устройств*/
+    display: none;  /*Обычно скрыта (далее будет условие для мобильных устройств, чтобы её показывать)*/
+    position: fixed;  /*Позиционируем относительно всей страницы*/
+    top: 0;  /*В самом верху*/
+    left: 0;  /*Без отступа слева*/
+    width: 100%; /*На всю ширину*/
+    background: #343a40; /*Красим в тёмный*/
+    padding: 20px;  /*Внутренние отступы со всех сторон*/
+    z-index: 1000;  /*на переднем плане*/
+}
+
+.mobile-header .logo { /*Текст на шапке*/
+    font-weight: bold; /*Жирный*/
+    color: #fff; /*Цвет*/
+    font-family: 'Montserrat', sans-serif; /*Шрифт*/
+    font-size: 1.8rem; /*В 1,8 раз больше исходного*/
+    letter-spacing: 2px; /*2 пикселя между символами*/
+}
+
+.burger-btn { /*Кнопка-бургер*/
+    position: absolute; /*Позиционируем относительно шапки*/
+    right: 25px; /*Отступ справа*/
+    top: 15px; /*Отступ сверху*/
+    background: none; /*Без фона*/
+    border: none; /*Без границы*/
+    font-size: 36px; /*Размер*/
+    color: #fff; /*Цвет*/
+}
+
+
+.sidebar { /*Боковое меню*/
+    position: fixed; /*Позициониурем относительно всей страницы*/
+    left: 0; /*Без отступа слева*/
+    width: 250px; /*Ширина*/
+    height: 100%; /*На всю высоту*/
+    background: #343a40; /*Фон красим в тёмный*/
+    color: white; /*Цвет*/
+    padding-top: 20px; /*Отступ сверху*/
+    z-index: 999; /*Почти на самом переднем плане*/
+    font-size: 18px; /*Размер шрифта*/
+}
+
+.nav-item { /*Ссылка в боковом меню*/
+    display: block; /*На всю ширину*/
+    padding: 12px 40px; /*Отступы*/
+    color: #fff; /*Цвет*/
+    text-decoration: none;  /*Убираем подчёркивание*/
+}
+
+.nav-item i { /*Иконки в боковом меню*/
+    width: 25px; /*Ширина*/
+    margin-right: 10px; /*Отступ справа*/
+}
+
+.nav-item:hover { /*При наведении на ссылку*/
+    background: #495057; /*Фон светлеет*/
+}
+
+.main-content { /*Основной контент*/
+    margin-left: 250px;  /*Отступ на ширину меню*/
+    padding: 20px;  /*Отступ ещё 20 пикселей*/
+}
+
+@media (max-width: 1680px) {  /*Медиа запрос, если ширина экрана менее 1800 пикселей*/
+    .mobile-header {  /*Шапка*/
+        display: block;  /*Отображается*/
+    }
+    
+    .sidebar { /*Боковое меню*/
+        transform: translateX(-100%);  /*Смещено влево на всю свою ширину*/
+        transition: 0.3s;  /*Перемещение занимает 0.3 секунды*/
+    }
+    
+    .sidebar.open { /*Открытое боковое меню*/
+        transform: translateX(0);  /*Возвращено в исходную позицию*/
+    }
+    
+    .main-content { /*Основной контент*/
+        margin-left: 0; /*Отступ слева 0*/
+        margin-top: 80px; /*Отступ сверху 60 пикселей*/
+    }
+
+    .image-strip { /*Ленты с картинками*/
+        display: none; /*Не отображать*/
+    }
+}
+
+.image-strip { /*Ленты с изображениями*/
+    position: fixed;  /*Позиционируем относительно всей страницы*/
+    top: 0; /*Отступ сверху 0*/
+    width: 300px; /*Ширина*/
+    height: 100vh; /*Высота*/
+    overflow: hidden; /*Прячем всё, что не входит в контейнер*/
+    z-index: 50; /*Позиция между передним и задним планом*/
+    pointer-events: none; /*Сквозь ленту можно кликать*/
+}
+
+.left-strip { /*Левая лента*/
+    left: 340px;  /*Отступ слева ширина меню и плюс ещё чуть-чуть*/
+    width: 250px;  /*Ширина*/
+}
+
+.right-strip { /*Права лента*/
+    left: calc(100% - 335px);  /*Калькулируем отступ от правого края*/
+    width: 250px;  /*Ширина*/
+}
+.strip-inner { /*Содержимое лент*/
+    display: flex; /*Гибкий контейнер для расположения картинок*/
+    flex-direction: column; /*В столбик*/
+    will-change: transform; /*Подсказка браузеру что трансформ будет меняться*/
+}
+
+.image-strip img {  /*Ленты с картинками*/
+    width: 100%; /*Картинки занимают всю ширину ленты*/
+}
+
+form li {
+    margin-bottom: 10px;
+    list-style: none;
+}
+
+form li label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: normal;
+    text-align: left;
+}
+
+form li .helptext,
+form li ul,
+form li small {
+    display: none;
+}
+
+form input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+form li:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+form li:has(input[type="checkbox"]) label {
+    display: inline-block;
+    margin-bottom: 0;
+    width: auto;
+}
+
+form label {
+    display: block;
+    margin-bottom: 8px;
+    text-align: left;
+    color: white;
+}
+
+form input, form textarea, form select {
+    width: 100%;
+    padding: 8px;
+    background-color: #2d2d2d;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+form textarea {
+    height: 200px;
+    resize: vertical;
+}
+
+h1 {
+    font-size: 2.5rem; 
+    margin-bottom: 30px; 
+    text-align: center;
+}
+
+h2 {
+    font-size: 1rem; 
+    display: block;
+    margin-bottom: 8px;
+    text-align: left;
+    color: rgb(255, 255, 255);
+}
+
+h3 {
+    font-size: 0.8rem; 
+    display: block;
+    margin-bottom: 8px;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.336);
+}
+
+h4 {
+    font-size: 1.5rem; 
+    display: block;
+    margin-bottom: 20px;
+    text-align: center;
+    color: rgb(255, 255, 255);
+}
+
+.likes_counter {
+    font-size: 1.5rem; 
+    margin-bottom: 20px;
+    color: rgb(255, 255, 255);
+    background: none; 
+    border: none; 
+    cursor: pointer;
+    padding: 10px 20px;
+}
+
+.wide-content {
+    color: white;
+    max-width: 700px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.slim-content {
+    color: white;
+    max-width: 350px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.btn, .btn:hover{
+    background: #343a40;
+    color: white;
+    text-decoration: none;
+    padding: 15px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    margin: 0 auto 20px auto;
+    min-height: 60px;
+}
+
+.button-group {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+@media (max-width: 1680px) {
+    .button-group {
+    flex-wrap: wrap;
+    gap: 0px;
+    }
+
+}
+
+.spacer {
+    min-height: 60px;
+    margin: 18px 0;
+}
+
+.text {
+    font-size: 1.2rem;
+    margin-bottom: 60px;
+    line-height: 1.6;
+    text-align: justify;
+}
+
+.center-text {
+    font-size: 1.2rem;
+    margin-bottom: 60px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.marg{
+    margin-bottom: 20px;
+}
+
+.group-block {
+    border: 1px solid #797979;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-align: left;
+    font-size: 1.2rem;
+    line-height: 1.6;
+}
+
+.group-block-green {
+    border: 1px solid #3ca554;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-align: left;
+    font-size: 1.2rem;
+    line-height: 1.6;
+}
+
+.group-block-dark {
+    border: 1px solid #333333;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+    color: #fff;
+    text-align: left;
+    font-size: 1.2rem;
+    line-height: 1.6;
+}
+
+.group-block.hidden {
+    display: none;
+}
+
+.btn3, .btn3:hover{
+    background: #343a40;
+    color: white;
+    text-decoration: none;
+    padding: 15px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    margin: 0 auto 15px auto;
+}
+
+.hidden {
+    display: none;
+}
+
+.table {
+    overflow-x: auto;
+    margin: 20px 0;
+}
+
+.table table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+}
+
+.table th, .table td {
+    border: 1px solid #555;
+    padding: 8px;
+    text-align: center;
+    background-color: #1a1a1a;
+    color: white;
+    font-weight: normal;
+}
+
+.table th:first-child,
+.table td:first-child {
+    position: sticky;
+    left: 0;
+    background-color: #1a1a1a;
+    z-index: 1;
+    border-left: none;
+    border-right: none;
+}
+
+.table th:first-child {
+    z-index: 2;
+}
+
+.table td:first-child {
+    box-shadow: 1px 0 0 0 #555;
+}
+
+.table th:first-child {
+    box-shadow: 1px 0 0 0 #555;
+}
+
+/* Верхняя граница первой строки */
+.table tbody tr:first-child td {
+    border-top: none;
+}
+
+/* Правая граница последнего столбца */
+.table th:last-child,
+.table td:last-child {
+    border-right: none;
+}
+
+.table td.green {
+    background-color: #053f12;
+}
+
+.table td.red {
+    background-color: #460606;
+}
+
+.table td.yellow {
+    background-color: #423804;;
+}
+
+.table td.blue {
+    background-color: #043946;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 20px 0;
+}
+.legend-color {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    margin-right: 5px;
+}
+
+.legend-color.done { background-color: #053f12; }
+.legend-color.partial { background-color: #423804; }
+.legend-color.undone { background-color: #460606; }
+.legend-color.rest { background-color: #043946; }
+
+.cell-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+}

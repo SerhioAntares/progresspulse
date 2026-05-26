@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="wide-content">
+    <h1>{{ plan.name }}
+    {% if plan.status == 'active' %}
+        <div style="color: #227536; font-size: 1.2rem;">Активен</div>
+    {% elif plan.status == 'inactive' %}
+        <div style="color: #e72a2a; font-size: 1.2rem;">Неактивен</div>
+    {% elif plan.status == 'completed' %}
+        <div style="color: #4b4b4b; font-size: 1.2rem;">Завершён</div>
+    {% endif %}
+    </h1>
+    <form methq="post" action="{% url 'like_plan' plan.id %}" style="text-align: right;">
+        {% csrf_token %}
+        <button type="submit" class="likes_counter">
+            {{ likes_counter }}
+        </button>
+    </form>
+    <div class="text">
+        <div>Прогресс: +{{ plan.progress }}% в день</div>
+        <div>Публичный: 
+            {% if plan.is_public %}
+                <span style="color: #227536;">Да</span>
+            {% else %}
+                <span style="color: #e72a2a;">Нет</span>
+            {% endif %}
+        </div>
+        <div>Автор: {{ plan.user.username }}</div>
+    </div>
+    
+    <div class="text" style="white-space: pre-line;">{{ plan.description }}</div>
+    
+    {% for group in groups %}
+        <div class="group-block">
+            <div style='font-size: 1.2rem;'>
+                {{ group.name }}
+                {% if group.monday %}Пн {% endif %}
+                {% if group.tuesday %}Вт {% endif %}
+                {% if group.wednesday %}Ср {% endif %}
+                {% if group.thursday %}Чт {% endif %}
+                {% if group.friday %}Пт {% endif %}
+                {% if group.saturday %}Сб {% endif %}
+                {% if group.sunday %}Вс {% endif %}
+            </div>
+                {% for ex in group.exercises.all %}
+                    <div style='font-size: 1.2rem; text-align: left;'>{{ ex.name }}: {{ ex.get_unit }} +{{ex.progress}}% в день</div>
+                {% endfor %}
+        </div>
+    {% endfor %}
+    <div style="display: flex; justify-content: center; gap: 20px;">
+        <a id="prev" class="btn">Предыдущая неделя</a>
+        <a id="next" class="btn">Следующая неделя</a>
+    </div>
+    {% for week in weeks %}
+        <div id="week-{{ forloop.counter0 }}" class="table">
+            <h4>Неделя {{ forloop.counter }}</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Упражнение</th>
+                        <th>Пн</th>
+                        <th>Вт</th>
+                        <th>Ср</th>
+                        <th>Чт</th>
+                        <th>Пт</th>
+                        <th>Сб</th>
+                        <th>Вс</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, value in week.items %}
+                        <tr>
+                            <td>{{name}}</td>
+                            {% for day in value %}
+                                <td>{{day}}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endfor %}
+    <div class="spacer">
+        {% for message in messages %}
+            <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% if plan.user == request.user %}
+        <div class="button-group">
+            <a href="{% url 'plan_edit' plan.id %}" class="btn">Редактировать</a>
+            <a href="{% url 'plan_delete' plan.id %}" class="btn">Удалить</a>
+        </div>
+    {% endif %}
+    <div class="button-group">
+        {% if plan.user.username == user.username %}
+            {% if plan.status != 'active' %}
+                <a href="{% url 'plan_activate' plan.id %}" class="btn">Активировать</a>
+            {% else %}
+                <a href="{% url 'plan_deactivate' plan.id %}" class="btn">Деактивировать</a>
+            {% endif %}
+        {% else %}
+            <a href="{% url 'copy_plan' plan.id %}" class="btn">Скопировать себе</a>
+        {% endif %}
+        <a href="{% url 'plans' %}" class="btn">Назад</a>
+    </div>
+</div>
+<script>
+    let currentTable = 0;
+
+    function showTable(index) {
+        for (let i = 0; i < 4; i++){
+            document.getElementById('week-' + i).classList.add('hidden');
+        }
+        document.getElementById('week-' + index).classList.remove('hidden');
+    }
+
+    document.getElementById('prev').onclick = function(){
+        if (currentTable > 0 ) {
+            currentTable--;
+            showTable(currentTable);
+        }
+    }
+    
+    document.getElementById('next').onclick = function(){
+        if (currentTable < 3 ) {
+            currentTable++;
+            showTable(currentTable);
+        }
+    }
+
+    showTable(0)
+</script>
+{% endblock %}

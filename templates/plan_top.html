@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Топ планов</h1>
+        {% for plan, likes_counter in plans %}
+            {% include 'plan_card.html' with plan=plan likes_counter=likes_counter is_owner=False %}
+        {% endfor %}
+        <div class="spacer">
+            {% for message in messages %}
+                <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="wide-content">
+        <h1>Мои планы</h1>
+        {% if plans %}
+            {% for plan, likes_counter in plans %}
+                {% include 'plan_card.html' with plan=plan likes_counter=likes_counter is_owner=True %}
+            {% endfor %}
+        {% else %}
+            <p class="center-text">У вас пока нет планов</p>
+        {% endif %}
+        <div class="spacer">
+            {% for message in messages %}
+                <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+        <a href="/create" class="btn">Создать план</a>
+    </div>
+{% endblock %}
