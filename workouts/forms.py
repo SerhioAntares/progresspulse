@@ -2,8 +2,16 @@ from django import forms
 from workouts.models import Plan, Group, Exercise
 from django.forms import modelformset_factory
 from django.forms import inlineformset_factory
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 class PlanForm(forms.ModelForm):
+    progress = forms.IntegerField(
+        label='Процент ежедневного увеличения нагрузки',
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        widget=forms.NumberInput(attrs={'min': 0, 'max': 100, 'step': 1}),
+        help_text='от 0 до 100'
+    )
+        
     class Meta:
         model = Plan
         fields = ['name', 'progress', 'description', 'is_public']
@@ -31,14 +39,16 @@ class ExerciseForm(forms.ModelForm):
     base_value = forms.IntegerField(
         required=True,
         label='Базовое значение',
-        widget=forms.NumberInput(attrs={'required': True}),
+        widget=forms.NumberInput(attrs={'required': True, 'min': 1, 'max': 10000}),
+        validators=[MinValueValidator(1), MaxValueValidator(10000)],
         error_messages={'required': 'Введите базовое значение', 'invalid': 'Введите число'}
     )
 
     progress = forms.IntegerField(
     required=True,
     label='Процент увеличения нагрузки',
-    widget=forms.NumberInput(attrs={'required': True, 'step': '1'}),
+    widget=forms.NumberInput(attrs={'required': True, 'min': 0, 'max': 100, 'step': '1'}),
+    validators=[MinValueValidator(0), MaxValueValidator(100)],
     error_messages={'required': 'Введите процент увеличения'}
 )
 

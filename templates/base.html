@@ -23,7 +23,7 @@
 
     <div class="sidebar"> <!--В этом блоке добавляем элементы в боковое меню-->
         <div style="text-align: center; margin-bottom: 20px;"> <!--Выравнивание по центру, добавляем отступ снизу в 20 пикселей-->
-            <img src="{% static 'images/logo.png' %}" alt="Логотип" height="150"> <!--Через статик добавляем картинку с логотипом, высоту ставим 150 пикселей-->
+            <img src="{% static 'images/logo.png' %}" alt="Логотип" height="140"> <!--Через статик добавляем картинку с логотипом, высоту ставим 150 пикселей-->
         </div> 
         
         <a href="/" class="nav-item"> <!--Переход по ссылке, и указываем класс-->
@@ -69,6 +69,7 @@
             {% block content %}{% endblock %} <!--Контент внутри блока будем переопределять-->
         </div>
     </main>
+    <div id="overlay" class="overlay hidden"></div>
 
     <div class="image-strip left-strip" id="left-strip"></div> <!--Добавляем левую ленту с картинками-->
 

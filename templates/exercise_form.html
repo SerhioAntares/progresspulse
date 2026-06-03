@@ -28,16 +28,20 @@
                 <button type="button" id="remove-exercise" class="btn">Убрать упражнение</button>
             </div>
             <div class="button-group">
-                <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
+                {% if is_edit %}
+                    <a href="{% url 'plan_detail' plan_id %}" class="btn">Выйти</a>
+                {% endif %}
                 {% if is_last %}
                     <button type="submit" class="btn">Готово</button>
                 {% else %}
-                    <button type="submit" class="btn">Далее</button>
+                    {% if is_edit %}
+                        <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+                    {% endif %}
                 {% endif %}
             </div>
             <div class="button-group">
                 {% if not is_last %}
-                    <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+                    <button type="submit" class="btn">Далее</button>
                 {% endif %}
             </div>
         </form>

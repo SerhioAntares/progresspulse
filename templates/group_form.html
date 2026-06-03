@@ -39,11 +39,13 @@
                 <button type="button" id="remove-group" class="btn">Убрать комплекс</button>
             </div>
             <div class="button-group">
-                <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
-                <button type="submit" class="btn">Далее</button>
+                {% if is_edit %}
+                    <a href="{% url 'plan_detail' plan_id %}" class="btn">Выйти</a>
+                    <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+                {% endif %}
             </div>
             <div class="button-group">
-                <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+                <button type="submit" class="btn">Далее</button>
             </div>
         </form>
     </div>

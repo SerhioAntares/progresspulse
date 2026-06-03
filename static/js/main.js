@@ -1,14 +1,32 @@
 // Этот файл описывает реакцию сайта на действия пользователя
-document.addEventListener('DOMContentLoaded', function() { // Ждём загрузки DOM дерева сайта
+document.addEventListener('DOMContentLoaded', function() {
+    const burger = document.querySelector('.burger-btn');
+    const menu = document.querySelector('.sidebar');
+    const overlay = document.getElementById('overlay');
     
-    const burger = document.querySelector('.burger-btn'); // Выносим кнопку-бургер в отдельную переменную
-    const menu = document.querySelector('.sidebar'); // Выносим боковое меню в отдельную переменную 
-    
-    if (burger && menu) { // Если есть кнопка-бургер и меню
-        burger.addEventListener('click', function() { // Отслеживаем клик на кнопку-бургер
-            menu.classList.toggle('open'); // Тогда добавляем меню класс open, если его не было, если был, то убираем
+    if (burger && menu) {
+        burger.addEventListener('click', function() {
+            menu.classList.toggle('open');
+            overlay.classList.toggle('hidden');
         });
     }
+    
+    if (overlay) {
+        overlay.addEventListener('click', function() {
+            menu.classList.remove('open');
+            overlay.classList.add('hidden');
+        });
+    }
+    
+    // Закрытие при клике вне меню
+    document.addEventListener('click', function(event) {
+        if (menu && menu.classList.contains('open')) {
+            if (!burger.contains(event.target) && !menu.contains(event.target)) {
+                menu.classList.remove('open');
+                overlay.classList.add('hidden');
+            }
+        }
+    });
 });
 
 const imageNumbers = []; // создаём пустой список

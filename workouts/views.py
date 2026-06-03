@@ -4,6 +4,7 @@ from workouts.models import Plan, Group, Log, PlanStatus, LogStatus
 from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
+from django.http import Http404
 from datetime import date
 import calendar
 from django.core.paginator import Paginator
@@ -52,6 +53,7 @@ def plan_create(request):
             plan = form.save(commit=False)   # создаем объект, но не сохраняем в БД
             plan.user = request.user # добавляем пользователя
             plan.save() # теперь сохраняем
+            request.session['is_edit'] = False
             return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
     else: # Если запрос GET
         form = PlanForm() # Показывам пустую форму
@@ -73,7 +75,8 @@ def plan_edit(request, plan_id):
 
             if request.POST.get('save_and_exit'):
                 return redirect('plan_detail', plan_id=plan.id)
-
+            
+            request.session['is_edit'] = True
             return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
     else: # Если запрос GET
         form = PlanForm(instance=plan) # Показываем форму с данными редактируемого плана
@@ -84,6 +87,8 @@ def plan_edit(request, plan_id):
 def group_form(request, plan_id):
     plan = get_object_or_404(Plan, id=plan_id, user=request.user) # Получаем план по id, если id некорректный, то ошибка 404
     formset = GroupFormSet(request.POST or None, instance=plan)
+    is_edit = request.session.pop('is_edit', False)  # удаляем после чтения
+    request.session['is_edit'] = is_edit
     
     if request.method == 'POST':
         saved_group_ids = []
@@ -106,7 +111,7 @@ def group_form(request, plan_id):
             return redirect('plan_detail', plan_id=plan.id)
         return redirect('exercise_form', group_id=first_group.id)
     
-    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count()})
+    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count(), 'is_edit': is_edit})
 
 @login_required
 def exercise_form(request, group_id):
@@ -116,6 +121,7 @@ def exercise_form(request, group_id):
     groups = list(plan.groups.all())
     current_index = groups.index(group)
     existing_count = group.exercises.count()
+    is_edit = request.session.get('is_edit', False)  # удаляем после чтения
 
     if request.method == 'POST':
         formset = ExerciseFormSet(request.POST)
@@ -134,6 +140,7 @@ def exercise_form(request, group_id):
         if request.POST.get('save_and_exit'):
             return redirect('plan_detail', plan_id=plan.id)
         elif current_index + 1 < len(groups):
+            request.session['is_edit'] = is_edit
             return redirect('exercise_form', group_id=groups[current_index + 1].id)
         else:
             return redirect('plan_detail', plan_id=plan.id)
@@ -147,7 +154,8 @@ def exercise_form(request, group_id):
         'existing_count': existing_count,
         'plan_progress': plan.progress,
         'is_last': is_last,
-        'plan_id': plan_id
+        'plan_id': plan_id,
+        'is_edit': is_edit
     })
 
 def plan_detail(request, plan_id):
@@ -158,7 +166,7 @@ def plan_detail(request, plan_id):
         return redirect('plans')
     
     # Все комплексы с упражнениями
-    groups = plan.groups.all()
+    groups = plan.groups.prefetch_related('exercises')
 
     if plan.is_user_liked(request.user):
         likes_counter = '❤️ '
@@ -277,7 +285,7 @@ def today_workout(request):
         if plan.status() == PlanStatus.ACTIVE:
             for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days).items():
                 if value != None:
-                    ex_to_do.append((ex, value))
+                    ex_to_do.append((ex[0], value))
     has_log = Log.objects.filter(user=request.user, date=date.today()).exists()
     if not ex_to_do and not has_log:
         Log.objects.create(user = request.user, date = date.today(), status = LogStatus.REST.value)
@@ -321,6 +329,9 @@ def activity_calendar(request, year=None, month=None):
     if year == month == None:
         year = date.today().year
         month = date.today().month
+
+    if year < 1 or month < 1 or year > 9999 or month > 12:
+        raise Http404("Некорректный год или месяц")
 
     selected_day = request.GET.get('day')
 

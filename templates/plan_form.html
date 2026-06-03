@@ -31,8 +31,6 @@
             <div class="button-group">
                 {% if plan_id %}
                     <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
-                {% else %}
-                    <a href="{% url 'plans' %}" class="btn">Назад</a>
                 {% endif %}
                 <button type="submit" class="btn">Далее</button>
             </div>

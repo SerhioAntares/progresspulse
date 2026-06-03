@@ -13,8 +13,8 @@ class PlanStatus(Enum):
 class Plan(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')
     description = models.TextField(verbose_name='Описание')
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана')
-    progress = models.IntegerField(verbose_name='Процент ежедневного увеличения нагрузки')
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана', db_index=True)
+    progress = models.IntegerField(verbose_name='Процент ежедневного увеличения нагрузки', validators=[MinValueValidator(0), MaxValueValidator(100)])
     is_public = models.BooleanField(verbose_name='Опубликован')
     liked_users = models.ManyToManyField('auth.User', blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
@@ -37,21 +37,21 @@ class Plan(models.Model):
             return PlanStatus.COMPLETED
         
     def ex_for_day(self, day):
-        result = {}
-        for group in self.groups.all():
-            if not getattr(group, MONTHS_EN[day % 7]):
-                for ex in group.exercises.all():
-                    result[ex.name] = None
-            else:
-                for ex in group.exercises.all():
-                    if ex.unit == ExerciseUnit.REPS.value:
-                        unit = 'п'
-                    elif ex.unit == ExerciseUnit.SECS.value:
-                        unit = 'с'
-                    elif ex.unit == ExerciseUnit.MINS.value:
-                        unit = 'м'
-                    result[ex.name] = str(ex.quantity(day)) + unit
-        return result
+            result = {}
+            for group in self.groups.all():
+                if not getattr(group, MONTHS_EN[day % 7]):
+                    for ex in group.exercises.all():
+                        result[ex.name, ex.id] = None
+                else:
+                    for ex in group.exercises.all():
+                        if ex.unit == ExerciseUnit.REPS.value:
+                            unit = 'п'
+                        elif ex.unit == ExerciseUnit.SECS.value:
+                            unit = 'с'
+                        elif ex.unit == ExerciseUnit.MINS.value:
+                            unit = 'м'
+                        result[ex.name, ex.id] = str(ex.quantity(day)) + unit
+            return result
     
     def total_likes(self):
         return self.liked_users.count()
@@ -101,9 +101,9 @@ class Exercise(models.Model):
         (ExerciseUnit.MINS.value, 'Минуты'),
     ]
     unit = models.CharField(max_length=4, choices=UNIT_CHOICES, default=ExerciseUnit.REPS.value, verbose_name='Мера упражнения')
-    base_value = models.IntegerField(verbose_name='Базовое значение')
+    base_value = models.IntegerField(verbose_name='Базовое значение', validators=[MinValueValidator(1), MaxValueValidator(10000)])
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='exercises', verbose_name='Комплекс')
-    progress = models.IntegerField(verbose_name='Процент ежедневного увеличения нагрузки')
+    progress = models.IntegerField(verbose_name='Процент увеличения нагрузки', validators=[MinValueValidator(0), MaxValueValidator(100)])
 
     def __str__(self):
         return self.name
@@ -161,8 +161,8 @@ class Log(models.Model):
     (LogStatus.UNDONE.value, 'Не выполнено'),
     (LogStatus.REST.value, 'Отдых'),
 ]
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь')
-    date = models.DateField(verbose_name='Дата')
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь', db_index=True)
+    date = models.DateField(verbose_name='Дата', db_index=True)
     status = models.CharField(max_length=7, choices=STATUS_CHOICES)
 
     def __str__(self):
