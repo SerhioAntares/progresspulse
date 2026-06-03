@@ -9,9 +9,11 @@
         <div style="display: flex; justify-content: center; gap: 20px;">
             <form method="post" action="{% url 'plan_deactivate' plan.id %}" style="display: block; width: 100%;">
                 {% csrf_token %}
-                <button type="submit" class="btn">Да, деактивировать</button>
-            </form>
-            <a href="{% url 'plan_detail' plan.id %}" class="btn">Отмена</a>
+                <div class="button-group">
+                    <button type="submit" class="btn">Да, деактивировать</button>
+                </form>
+                <a href="{% url 'plan_detail' plan.id %}" class="btn">Отмена</a>
+            </div>
         </div>
     </div>
 {% endblock %}

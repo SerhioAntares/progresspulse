@@ -12,13 +12,9 @@
         <table>
             <thead>
                 <tr>
-                    <th>Пн</th>
-                    <th>Вт</th>
-                    <th>Ср</th>
-                    <th>Чт</th>
-                    <th>Пт</th>
-                    <th>Сб</th>
-                    <th>Вс</th>
+                    {% for day in weekdays %}
+                        <th>{{day}}</th>
+                    {% endfor %}
                 </tr>
             </thead>
             <tbody>
@@ -26,13 +22,13 @@
                     <tr>
                         {% for day in week %}
                             {% if day.0 != 0 %}
-                                {% if day.1 == 'done' %}
+                                {% if day.1.value == 'done' %}
                                     <td class="green"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1 == 'rest' %}
+                                {% elif day.1.value == 'rest' %}
                                     <td class="blue"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1 == 'partial' %}
+                                {% elif day.1.value == 'partial' %}
                                     <td class="yellow"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1 == 'undone' %}
+                                {% elif day.1.value == 'undone' %}
                                     <td class="red"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
                                 {% else %}
                                     <td><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>

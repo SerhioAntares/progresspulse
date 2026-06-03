@@ -2,6 +2,13 @@ from django.db import models
 from datetime import date
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
+from enum import Enum
+from workouts.constants import MONTHS_EN
+
+class PlanStatus(Enum):
+    ACTIVE = 'active'
+    INACTIVE = 'inactive'
+    COMPLETED = 'completed'
 
 class Plan(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')
@@ -11,7 +18,6 @@ class Plan(models.Model):
     is_public = models.BooleanField(verbose_name='Опубликован')
     liked_users = models.ManyToManyField('auth.User', blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
-    number_of_groups = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(14)], verbose_name='Количество комплексов')
 
     def __str__(self):
         return self.name
@@ -24,26 +30,25 @@ class Plan(models.Model):
     
     def status(self):
         if not self.start_date:
-            return 'inactive'
+            return PlanStatus.INACTIVE
         if (date.today() - self.start_date).days <= 28:
-            return 'active'
+            return PlanStatus.ACTIVE
         else:
-            return 'completed'
+            return PlanStatus.COMPLETED
         
     def ex_for_day(self, day):
         result = {}
-        weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
         for group in self.groups.all():
-            if not getattr(group, weekdays[day % 7]):
+            if not getattr(group, MONTHS_EN[day % 7]):
                 for ex in group.exercises.all():
-                    result[ex.name] = '-'
+                    result[ex.name] = None
             else:
                 for ex in group.exercises.all():
-                    if ex.unit == 'reps':
+                    if ex.unit == ExerciseUnit.REPS.value:
                         unit = 'п'
-                    elif ex.unit == 'secs':
+                    elif ex.unit == ExerciseUnit.SECS.value:
                         unit = 'с'
-                    elif ex.unit == 'mins':
+                    elif ex.unit == ExerciseUnit.MINS.value:
                         unit = 'м'
                     result[ex.name] = str(ex.quantity(day)) + unit
         return result
@@ -51,7 +56,7 @@ class Plan(models.Model):
     def total_likes(self):
         return self.liked_users.count()
     
-    def user_liked(self, user):
+    def is_user_liked(self, user):
         return self.liked_users.filter(id=user.id).exists()
 
 class Group(models.Model):
@@ -71,15 +76,31 @@ class Group(models.Model):
     def clean(self):
         if not any([self.monday, self.tuesday, self.wednesday, self.thursday, self.friday, self.saturday, self.sunday]):
             raise ValidationError('Выберите хотя бы один день недели')
+        
+    def name_and_days(self):
+        days = [self.name]
+        if self.monday: days.append('Пн')
+        if self.tuesday: days.append('Вт')
+        if self.wednesday: days.append('Ср')
+        if self.thursday: days.append('Чт')
+        if self.friday: days.append('Пт')
+        if self.saturday: days.append('Сб')
+        if self.sunday: days.append('Вс')
+        return ' '.join(days)
+
+class ExerciseUnit(Enum):
+    REPS = 'reps'
+    SECS = 'secs'
+    MINS = 'mins'
 
 class Exercise(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')
     UNIT_CHOICES = [
-        ('reps', 'Повторения'),
-        ('secs', 'Секунды'),
-        ('mins', 'Минуты'),
+        (ExerciseUnit.REPS.value, 'Повторения'),
+        (ExerciseUnit.SECS.value, 'Секунды'),
+        (ExerciseUnit.MINS.value, 'Минуты'),
     ]
-    unit = models.CharField(max_length=4, choices=UNIT_CHOICES, default='reps', verbose_name='Мера упражнения')
+    unit = models.CharField(max_length=4, choices=UNIT_CHOICES, default=ExerciseUnit.REPS.value, verbose_name='Мера упражнения')
     base_value = models.IntegerField(verbose_name='Базовое значение')
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='exercises', verbose_name='Комплекс')
     progress = models.IntegerField(verbose_name='Процент ежедневного увеличения нагрузки')
@@ -93,46 +114,52 @@ class Exercise(models.Model):
         last_digit = num % 10
 
         if num in [11, 12, 13, 14]:
-            if unit == 'reps':
+            if unit == ExerciseUnit.REPS.value:
                 return f'{num} Повторений'
-            if unit == 'secs':
+            if unit == ExerciseUnit.SECS.value:
                 return f'{num} Секунд'
-            if unit == 'mins':
+            if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минут'
         
         if last_digit in [2, 3, 4]:
-            if unit == 'reps':
+            if unit == ExerciseUnit.REPS.value:
                 return f'{num} Повторения'
-            if unit == 'secs':
+            if unit == ExerciseUnit.SECS.value:
                 return f'{num} Секунды'
-            if unit == 'mins':
+            if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минуты'
             
         if num == 1:
-            if unit == 'reps':
+            if unit == ExerciseUnit.REPS.value:
                 return f'{num} Повторение'
-            if unit == 'secs':
+            if unit == ExerciseUnit.SECS.value:
                 return f'{num} Секунда'
-            if unit == 'mins':
+            if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минута'
         
         else:
-            if unit == 'reps':
+            if unit == ExerciseUnit.REPS.value:
                 return f'{num} Повторений'
-            if unit == 'secs':
+            if unit == ExerciseUnit.SECS.value:
                 return f'{num} Секунд'
-            if unit == 'mins':
+            if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минут'
             
     def quantity(self, day):
         return round(self.base_value * (1 + (self.progress / 100) * day))
 
+class LogStatus(Enum):
+    DONE = 'done'
+    PARTIAL = 'partial'
+    UNDONE = 'undone'
+    REST = 'rest'
+
 class Log(models.Model):
     STATUS_CHOICES = [
-    ('done', 'Выполнено'),
-    ('partial', 'Частично'),
-    ('undone', 'Не выполнено'),
-    ('rest', 'Отдых'),
+    (LogStatus.DONE.value, 'Выполнено'),
+    (LogStatus.PARTIAL.value, 'Частично'),
+    (LogStatus.UNDONE.value, 'Не выполнено'),
+    (LogStatus.REST.value, 'Отдых'),
 ]
     user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь')
     date = models.DateField(verbose_name='Дата')

@@ -10,8 +10,8 @@ urlpatterns = [
     path('accounts/', include('django.contrib.auth.urls')),
     path('profile/', users_views.profile_view, name='profile'),
     path('plans/', workouts_views.plan_list, name='plans'),
-    path('create/', workouts_views.plan_form, name='plan_create'),
-    path('plans/<int:plan_id>/edit/', workouts_views.plan_form, name = 'plan_edit'),
+    path('create/', workouts_views.plan_create, name='plan_create'),
+    path('plans/<int:plan_id>/edit/', workouts_views.plan_edit, name = 'plan_edit'),
     path('plans/<int:plan_id>/groups/', workouts_views.group_form, name='group_form'),
     path('groups/<int:group_id>/exercises/', workouts_views.exercise_form, name='exercise_form'),
     path('plans/<int:plan_id>/', workouts_views.plan_detail, name='plan_detail'),
@@ -25,5 +25,6 @@ urlpatterns = [
     path('activity_calendar/', workouts_views.activity_calendar, name='activity_calendar'),
     path('activity_calendar/<int:year>/<int:month>/', workouts_views.activity_calendar, name='activity_calendar_by_date'),
     path('plans/<int:plan_id>/like/', workouts_views.like_plan, name = 'like_plan'),
-    path('plans/top', workouts_views.plans_top, name='plans_top')
+    path('plans/top', workouts_views.plans_top, name='plans_top'),
+    path('welcome/', users_views.welcome, name='welcome')
 ]

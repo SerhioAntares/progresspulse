@@ -5,10 +5,10 @@
         <h1>Комплексы упражнений</h1>
         <form method="post">
             {% csrf_token %}
+            {{ formset.management_form }}
             {% for form in formset %}
                 {{ form.id }}
-                {{ formset.management_form }}
-                <div class="group-block">
+                <div id="group-{{ forloop.counter0 }}" class="group-block {% if forloop.counter0 >= existing_count %}hidden{% endif %}">
                     {{ form.name.label_tag }}
                     {{ form.name }}
                     <div style="display: flex; flex-wrap: wrap; justify-content: space-around; margin-top: 10px;">
@@ -34,11 +34,73 @@
                 </div>
             {% endfor %}
             <div class="spacer"></div>
-            <div style="display: flex; justify-content: center; gap: 20px;">
+            <div class="button-group">
+                <button type="button" id="add-group" class="btn">Добавить комплекс</button>
+                <button type="button" id="remove-group" class="btn">Убрать комплекс</button>
+            </div>
+            <div class="button-group">
                 <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
                 <button type="submit" class="btn">Далее</button>
             </div>
-            
+            <div class="button-group">
+                <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+            </div>
         </form>
     </div>
+    <script>
+        let visibleGroups = {{existing_count}};
+        if (visibleGroups === 0 ) visibleGroups = 1;
+        const maxGroups = 14;
+
+        document.getElementById('add-group').onclick = () => {
+            const hiddenBlocks = Array.from(document.querySelectorAll('.group-block.hidden'));
+            if (hiddenBlocks.length > 0 && visibleGroups < maxGroups) {
+                const firstHidden = hiddenBlocks[0]
+                firstHidden.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
+                firstHidden.classList.remove('hidden');
+                visibleGroups++;
+            }
+        };
+        
+        document.getElementById('remove-group').onclick = () => {
+            const visibleBlocks = Array.from(document.querySelectorAll('.group-block:not(.hidden)'));
+            if (visibleBlocks.length > 1) {
+                const lastBlock = visibleBlocks[visibleBlocks.length - 1];
+                const inputs = lastBlock.querySelectorAll('input, select, textarea');
+                inputs.forEach(field => {
+                    if (field.type === 'checkbox') {
+                        field.checked = false;
+                    } else {
+                        field.value = '';
+                    }
+                    field.disabled = true;
+                });
+
+                lastBlock.classList.add('hidden')
+            };
+        };
+
+        document.addEventListener('DOMContentLoaded', function(){
+            document.querySelectorAll('.group-block.hidden').forEach(block => {
+                block.querySelectorAll('input, select, textarea').forEach(field => {
+                    if (field.type === 'checkbox') {
+                        field.checked = false;
+                    } else {
+                        field.value = '';
+                    }
+                    field.disabled = true;
+                });
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const visibleForms = document.querySelectorAll('.group-block:not(.hidden)');
+            if (visibleForms.length === 0) {
+                const addButton = document.getElementById('add-group');
+                if (addButton) {
+                    addButton.click();
+                }
+            }
+        });
+    </script>
 {% endblock %}

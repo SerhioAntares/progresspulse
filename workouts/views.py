@@ -1,115 +1,120 @@
 from django.shortcuts import render, redirect
-from workouts.forms import PlanForm, ExerciseFormSet
-from workouts.models import Plan, Group, Log
+from workouts.forms import PlanForm, ExerciseFormSet, GroupFormSet
+from workouts.models import Plan, Group, Log, PlanStatus, LogStatus
 from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
-from django.forms import inlineformset_factory
-from workouts.forms import GroupForm
 from datetime import date
 import calendar
+from django.core.paginator import Paginator
+from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL
+from django.contrib.auth.decorators import login_required
 
-
+@login_required
 def plan_list(request):
     all_plans = list(request.user.plans.all())
     all_plans.sort(key=lambda x: x.name)
-    active = []
-    inactive = []
-    completed = []
-    for plan in all_plans:
-        if plan.status() == 'active':
-            active.append(plan)
-        elif plan.status() == 'inactive':
-            inactive.append(plan)
-        else:
-            completed.append(plan)
-    result = active + inactive + completed
+    order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
+    all_plans.sort(key=lambda x: order[x.status()])
     likes_counters = []
-    for plan in result:
-        if plan.user_liked(request.user):
+    for plan in all_plans:
+        if plan.is_user_liked(request.user):
             likes_counter = '❤️ '
         else:
             likes_counter = '♡ '
         likes_counter += str(plan.total_likes())
         likes_counters.append(likes_counter)
-    plans = zip(result, likes_counters)
+    plans = dict(zip(all_plans, likes_counters))
     
     return render(request, 'plan_list.html', {'plans': plans})
 
+@login_required
 def plans_top(request):
     public_plans = Plan.objects.filter(is_public=True)
     public_plans = sorted(public_plans, key = lambda x: x.total_likes(), reverse = True)
-    result = public_plans[:100]
-    likes_counters = []
-    for plan in result:
-        if plan.user_liked(request.user):
+    paginator = Paginator(public_plans, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    for plan in page_obj:
+        if plan.is_user_liked(request.user):
             likes_counter = '❤️ '
         else:
             likes_counter = '♡ '
         likes_counter += str(plan.total_likes())
-        likes_counters.append(likes_counter)
-    plans = zip(result, likes_counters)
+        plan.likes_counter = likes_counter
     
-    return render(request, 'plan_top.html', {'plans': plans})
+    return render(request, 'plan_top.html', {'page_obj': page_obj})
 
-def plan_form(request, plan_id = None):
-    if plan_id: # Если передан plan_id, то это процесс редактирования
-        plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
-
-        if plan.user != request.user: # Если пользователь попытался отредактировать не свой план
-            messages.error(request, 'План не является вашим')
-            return redirect('plans')
-
-        if request.method == 'POST': # Если запрос POST
-            form = PlanForm(request.POST, instance=plan)
-            if form.is_valid(): # Если поля заполнены верно
-                plan = form.save() # Сохраняем, попутно заносим в переменную, чтобы потом перейти на корректный план
-                current_count = plan.groups.count() # Текущее количество комплексов
-                new_count = plan.number_of_groups # Новое количество комплексов
-
-                if new_count < current_count: # Если новое меньше текущего
-                    for group in plan.groups.all()[new_count:]: # В цикле все лишние комплексы
-                        group.delete() # Удаляем
-
-                return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
-        else: # Если запрос GET
-            form = PlanForm(instance=plan) # Показываем форму с данными редактируемого плана
+@login_required
+def plan_create(request):
+    if request.method == 'POST': # Если запрос POST
+        form = PlanForm(request.POST) # Данные в форме записываем в переменную
+        if form.is_valid(): # Если форма заполнена верно
+            plan = form.save(commit=False)   # создаем объект, но не сохраняем в БД
+            plan.user = request.user # добавляем пользователя
+            plan.save() # теперь сохраняем
+            return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
+    else: # Если запрос GET
+        form = PlanForm() # Показывам пустую форму
     
-    else: # Если не передан plan_id, то процесс создания нового плана
-        if request.method == 'POST': # Если запрос POST
-            form = PlanForm(request.POST) # Данные в форме записываем в переменную
-            if form.is_valid(): # Если форма заполнена верно
-                plan = form.save(commit=False)   # создаем объект, но не сохраняем в БД
-                plan.user = request.user # добавляем пользователя
-                plan.save() # теперь сохраняем
-                return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
-        else: # Если запрос GET
-            form = PlanForm() # Показывам пустую форму
+    return render(request, 'plan_form.html', {'form': form, 'plan_id': None}) # Рендер страницы plan_form
+
+@login_required
+def plan_edit(request, plan_id):
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+
+    if plan.user != request.user: # Если пользователь попытался отредактировать не свой план
+        messages.error(request, 'План не является вашим')
+        return redirect('plans')
+
+    if request.method == 'POST': # Если запрос POST
+        form = PlanForm(request.POST, instance=plan)
+        if form.is_valid(): # Если поля заполнены верно
+            plan = form.save() # Сохраняем, попутно заносим в переменную, чтобы потом перейти на корректный план
+
+            if request.POST.get('save_and_exit'):
+                return redirect('plan_detail', plan_id=plan.id)
+
+            return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
+    else: # Если запрос GET
+        form = PlanForm(instance=plan) # Показываем форму с данными редактируемого плана
     
     return render(request, 'plan_form.html', {'form': form, 'plan_id': plan_id}) # Рендер страницы plan_form
 
+@login_required
 def group_form(request, plan_id):
-    plan = Plan.objects.get(id=plan_id, user=request.user)
-    GroupFormSet = inlineformset_factory(
-        Plan,          # родительская модель
-        Group,         # дочерняя модель
-        form=GroupForm,  # форма для дочерней модели
-        extra=plan.number_of_groups,  # сколько пустых форм показать
-        max_num=plan.number_of_groups,  # максимум форм
-        can_delete=False,  # нельзя удалять через чекбокс
-    )
+    plan = get_object_or_404(Plan, id=plan_id, user=request.user) # Получаем план по id, если id некорректный, то ошибка 404
     formset = GroupFormSet(request.POST or None, instance=plan)
     
-    if request.method == 'POST' and formset.is_valid():
-        formset.save()
+    if request.method == 'POST':
+        saved_group_ids = []
+        
+        for form in formset.forms:
+            if form.is_valid() and form.cleaned_data.get('name'):
+                group = form.save(commit=False)
+                group.plan = plan
+                group.save()
+                saved_group_ids.append(group.id)
+        
+        # Удаляем группы, которых нет в сохранённых
+        for group in plan.groups.all():
+            if group.id not in saved_group_ids:
+                group.delete()
+        
+        # Редирект на упражнения для первой группы
         first_group = plan.groups.first()
+        if request.POST.get('save_and_exit'):
+            return redirect('plan_detail', plan_id=plan.id)
         return redirect('exercise_form', group_id=first_group.id)
     
-    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id})
+    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count()})
 
+@login_required
 def exercise_form(request, group_id):
-    group = Group.objects.get(id=group_id, plan__user=request.user)
+    group = get_object_or_404(Group, id=group_id, plan__user=request.user)
     plan = group.plan
+    plan_id = plan.id
+    groups = list(plan.groups.all())
+    current_index = groups.index(group)
     existing_count = group.exercises.count()
 
     if request.method == 'POST':
@@ -121,31 +126,32 @@ def exercise_form(request, group_id):
                 exercise.group = group
                 exercise.save()
                 saved_ids.append(exercise.pk)
-            
-            # Удаляем упражнения, которых нет в сохранённых
+        
         for exercise in group.exercises.all():
             if exercise.pk not in saved_ids:
                 exercise.delete()
-            
-            # Переход к следующему комплексу
-        groups = list(plan.groups.all())
-        current_index = groups.index(group)
-        if current_index + 1 < len(groups):
+        
+        if request.POST.get('save_and_exit'):
+            return redirect('plan_detail', plan_id=plan.id)
+        elif current_index + 1 < len(groups):
             return redirect('exercise_form', group_id=groups[current_index + 1].id)
         else:
             return redirect('plan_detail', plan_id=plan.id)
     else:
         formset = ExerciseFormSet(queryset=group.exercises.all())
     
+    is_last = (current_index == len(groups) - 1)
     return render(request, 'exercise_form.html', {
         'formset': formset,
         'group': group,
         'existing_count': existing_count,
         'plan_progress': plan.progress,
+        'is_last': is_last,
+        'plan_id': plan_id
     })
 
 def plan_detail(request, plan_id):
-    plan = Plan.objects.get(id=plan_id)
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
     
     # Доступ: свой план или публичный
     if plan.user != request.user and not plan.is_public:
@@ -154,7 +160,7 @@ def plan_detail(request, plan_id):
     # Все комплексы с упражнениями
     groups = plan.groups.all()
 
-    if plan.user_liked(request.user):
+    if plan.is_user_liked(request.user):
         likes_counter = '❤️ '
     else:
         likes_counter = '♡ '
@@ -176,24 +182,16 @@ def plan_detail(request, plan_id):
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
-        'likes_counter': likes_counter
+        'likes_counter': likes_counter,
+        'weekdays': WEEKDAYS_SHORT
     })
 
+@login_required
 def plan_activate(request, plan_id):
-    plan = Plan.objects.get(id=plan_id)
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
-        return redirect('plans')
-    
-    active_count = 0
-
-    for p in request.user.plans.all():
-        if p.status() == 'active':
-            active_count += 1
-
-    if active_count >= 10:
-        messages.error(request, 'Актино слишком много планов')
         return redirect('plans')
 
     plan.start_date = date.today()
@@ -201,8 +199,9 @@ def plan_activate(request, plan_id):
     messages.success(request, 'План активирован')
     return redirect('plan_detail', plan_id=plan.id)
 
+@login_required
 def plan_deactivate(request, plan_id):
-    plan = Plan.objects.get(id=plan_id)
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
@@ -216,44 +215,49 @@ def plan_deactivate(request, plan_id):
     
     return render(request, 'plan_deactivate_confirm.html', {'plan': plan,})
 
-
+@login_required
 def copy_plan(request, plan_id):
-    original_plan = Plan.objects.get(id=plan_id)
-    new_plan = Plan.objects.create(
-        name = original_plan.name,
-        description = f"План скопирован от {original_plan.user}\n\n{original_plan.description}",
-        user = request.user,
-        progress = original_plan.progress,
-        is_public = False,
-        start_date = None
-    )
-    messages.success(request, 'План скопирован в ваши планы')
-    for original_group in original_plan.groups.all():
-        new_group = new_plan.groups.create(
-            name=original_group.name,
-            monday=original_group.monday,
-            tuesday=original_group.tuesday,
-            wednesday=original_group.wednesday,
-            thursday=original_group.thursday,
-            friday=original_group.friday,
-            saturday=original_group.saturday,
-            sunday=original_group.sunday
+    original_plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    if original_plan.is_public or original_plan.user == request.user:
+        new_plan = Plan.objects.create(
+            name = original_plan.name,
+            description = f"План скопирован от {original_plan.user}\n\n{original_plan.description}",
+            user = request.user,
+            progress = original_plan.progress,
+            is_public = False,
+            start_date = None
         )
-    
-    # Копируем упражнения в новый комплекс
-        for original_exercise in original_group.exercises.all():
-            new_group.exercises.create(
-                name=original_exercise.name,
-                unit=original_exercise.unit,
-                base_value=original_exercise.base_value,
-                progress=original_exercise.progress
+        messages.success(request, 'План скопирован в ваши планы')
+        for original_group in original_plan.groups.all():
+            new_group = new_plan.groups.create(
+                name=original_group.name,
+                monday=original_group.monday,
+                tuesday=original_group.tuesday,
+                wednesday=original_group.wednesday,
+                thursday=original_group.thursday,
+                friday=original_group.friday,
+                saturday=original_group.saturday,
+                sunday=original_group.sunday
             )
+        
+        # Копируем упражнения в новый комплекс
+            for original_exercise in original_group.exercises.all():
+                new_group.exercises.create(
+                    name=original_exercise.name,
+                    unit=original_exercise.unit,
+                    base_value=original_exercise.base_value,
+                    progress=original_exercise.progress
+                )
 
 
-    return redirect('plan_detail', plan_id = new_plan.id)
+        return redirect('plan_detail', plan_id = new_plan.id)
+    else:
+        messages.error(request, 'Копировать можно только публичные планы')
+        return redirect('home')
 
+@login_required
 def plan_delete(request, plan_id):
-    plan = Plan.objects.get(id=plan_id)
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
@@ -266,20 +270,22 @@ def plan_delete(request, plan_id):
 
     return render(request, 'plan_delete_confirm.html', {'plan': plan,})
 
+@login_required
 def today_workout(request):
     ex_to_do = []
     for plan in request.user.plans.all():
-        if plan.status() == 'active':
+        if plan.status() == PlanStatus.ACTIVE:
             for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days).items():
-                if value != '-':
+                if value != None:
                     ex_to_do.append((ex, value))
     has_log = Log.objects.filter(user=request.user, date=date.today()).exists()
     if not ex_to_do and not has_log:
-        Log.objects.create(user = request.user, date = date.today(), status = 'rest')
+        Log.objects.create(user = request.user, date = date.today(), status = LogStatus.REST.value)
         messages.success(request, 'Отдых отмечен')
         has_log = True
     return render(request, 'today_workout.html', {'ex_to_do': ex_to_do, 'has_log': has_log})
 
+@login_required
 def log_a_day(request):
     if request.method == 'POST':
         day = request.POST.get('day')
@@ -296,28 +302,30 @@ def log_a_day(request):
         if not day:
             day = date.today().day
         date_to_log = date(int(year), int(month), int(day))
-        if status in ('done', 'partial', 'undone', 'rest'):
+        if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
             if Log.objects.filter(user=request.user, date=date_to_log).exists():
                 Log.objects.filter(user=request.user, date=date_to_log).delete()
             Log.objects.create(user = request.user, date = date_to_log, status = status)
             messages.success(request, 'День отмечен')
     return redirect(link)
 
+@login_required
 def log_today_delete(request):
     if request.method == 'POST':
         Log.objects.filter(user = request.user, date = date.today()).delete()
         messages.success(request, 'Запись отменена')
     return redirect('today_workout')
 
+@login_required
 def activity_calendar(request, year=None, month=None):
-    if year == None:
+    if year == month == None:
         year = date.today().year
         month = date.today().month
 
     selected_day = request.GET.get('day')
 
-    text_date = ('Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь')[month-1] + ' ' + str(year)
-    selected_text_date = str(selected_day) + ' ' + ('Января', 'Февраля', 'Марта', 'Апреля', 'Мая', 'Июня', 'Июля', 'Августа', 'Сентября', 'Октября', 'Ноября', 'Декабря')[month-1]
+    text_date = MONTHS[month-1] + ' ' + str(year)
+    selected_text_date = str(selected_day) + ' ' + MONTHS_SEL[month-1]
 
     next_month = month + 1
     if next_month > 12:
@@ -345,17 +353,18 @@ def activity_calendar(request, year=None, month=None):
             else:
                 log = None
             if log:
-                log = log.status
+                log = LogStatus(log.status)
             else:
                 log = None
             temp.append((day, log))
         activity_calendar.append(temp)
-    return render(request, 'activity_calendar.html', {'activity_calendar': activity_calendar, 'year': year, 'month': month, 'selected_day': selected_day, 'selected_text_date': selected_text_date, 'next': next, 'prev': prev, 'text_date': text_date})
+    return render(request, 'activity_calendar.html', {'activity_calendar': activity_calendar, 'year': year, 'month': month, 'weekdays': WEEKDAYS_SHORT, 'selected_day': selected_day, 'selected_text_date': selected_text_date, 'next': next, 'prev': prev, 'text_date': text_date})
 
+@login_required
 def like_plan(request, plan_id):
-    plan = Plan.objects.get(id=plan_id)
+    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
     if request.user.is_authenticated:
-        if plan.user_liked(request.user):
+        if plan.is_user_liked(request.user):
             plan.liked_users.remove(request.user)
         else:
             plan.liked_users.add(request.user)

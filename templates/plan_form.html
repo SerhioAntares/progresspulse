@@ -19,11 +19,6 @@
                 <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px;">
                     {{ form.progress }}
                 </div>
-                <h2>Количество комплексов упражнений:</h2>
-                <h3>Нужны для разделения упражнений по дням недели. При уменьшении количества комплексов, лишние будут удалены автоматически.</h3>
-                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px;">
-                    {{ form.number_of_groups }}
-                </div>
             <div style="margin-bottom: 20px; text-align: left;">
                 <label>Описание:</label>
                 {{ form.description }}
@@ -33,13 +28,18 @@
                     {{ form.is_public }}
             </div>
             <div class="spacer"></div>
-            <div style="display: flex; justify-content: center; gap: 20px;">
+            <div class="button-group">
                 {% if plan_id %}
                     <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
                 {% else %}
                     <a href="{% url 'plans' %}" class="btn">Назад</a>
                 {% endif %}
                 <button type="submit" class="btn">Далее</button>
+            </div>
+            <div class="button-group">
+                {% if plan_id %}
+                    <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
+                {% endif %}
             </div>
         </form>
     </div>
@@ -52,4 +52,3 @@
         }
     </script>
 {% endblock %}
-            

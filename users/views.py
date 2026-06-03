@@ -7,6 +7,11 @@ from .models import Profile
 def index(request):
     return render(request, 'index.html')
 
+def welcome(request):
+    if request.user.plans.exists():
+        return redirect('plans')
+    return render(request, 'welcome_page.html')
+
 def register(request):
     if request.method == 'POST':
         form = RegistrationForm(request.POST)

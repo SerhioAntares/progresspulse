@@ -3,15 +3,15 @@
 {% block content %}
 <div class="wide-content">
     <h1>{{ plan.name }}
-    {% if plan.status == 'active' %}
+    {% if plan.status.value == 'active' %}
         <div style="color: #227536; font-size: 1.2rem;">Активен</div>
-    {% elif plan.status == 'inactive' %}
+    {% elif plan.status.value == 'inactive' %}
         <div style="color: #e72a2a; font-size: 1.2rem;">Неактивен</div>
-    {% elif plan.status == 'completed' %}
+    {% elif plan.status.value == 'completed' %}
         <div style="color: #4b4b4b; font-size: 1.2rem;">Завершён</div>
     {% endif %}
     </h1>
-    <form methq="post" action="{% url 'like_plan' plan.id %}" style="text-align: right;">
+    <form method="post" action="{% url 'like_plan' plan.id %}" style="text-align: right;">
         {% csrf_token %}
         <button type="submit" class="likes_counter">
             {{ likes_counter }}
@@ -34,14 +34,7 @@
     {% for group in groups %}
         <div class="group-block">
             <div style='font-size: 1.2rem;'>
-                {{ group.name }}
-                {% if group.monday %}Пн {% endif %}
-                {% if group.tuesday %}Вт {% endif %}
-                {% if group.wednesday %}Ср {% endif %}
-                {% if group.thursday %}Чт {% endif %}
-                {% if group.friday %}Пт {% endif %}
-                {% if group.saturday %}Сб {% endif %}
-                {% if group.sunday %}Вс {% endif %}
+                {{ group.name_and_days }}
             </div>
                 {% for ex in group.exercises.all %}
                     <div style='font-size: 1.2rem; text-align: left;'>{{ ex.name }}: {{ ex.get_unit }} +{{ex.progress}}% в день</div>
@@ -59,13 +52,9 @@
                 <thead>
                     <tr>
                         <th>Упражнение</th>
-                        <th>Пн</th>
-                        <th>Вт</th>
-                        <th>Ср</th>
-                        <th>Чт</th>
-                        <th>Пт</th>
-                        <th>Сб</th>
-                        <th>Вс</th>
+                        {% for day in weekdays %}
+                            <th>{{day}}</th>
+                        {% endfor %}
                     </tr>
                 </thead>
                 <tbody>
@@ -73,7 +62,11 @@
                         <tr>
                             <td>{{name}}</td>
                             {% for day in value %}
-                                <td>{{day}}</td>
+                                <td>
+                                    {% if day %}
+                                        {{day}}
+                                    {% endif %}
+                                </td>
                             {% endfor %}
                         </tr>
                     {% endfor %}
@@ -96,7 +89,7 @@
     {% endif %}
     <div class="button-group">
         {% if plan.user.username == user.username %}
-            {% if plan.status != 'active' %}
+            {% if plan.status.value != 'active' %}
                 <a href="{% url 'plan_activate' plan.id %}" class="btn">Активировать</a>
             {% else %}
                 <a href="{% url 'plan_deactivate' plan.id %}" class="btn">Деактивировать</a>

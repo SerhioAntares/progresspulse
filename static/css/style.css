@@ -172,7 +172,7 @@ form label {
 
 form input, form textarea, form select {
     width: 100%;
-    padding: 8px;
+    padding: 2px;
     background-color: #2d2d2d;
     color: white;
     border: 1px solid #555;

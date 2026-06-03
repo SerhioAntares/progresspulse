@@ -1,12 +1,12 @@
 <div class="wide-content">
     <a href="{% url 'plan_detail' plan.id %}" style="text-decoration: none;">
 
-        {% if plan.status == 'active' %}
+        {% if plan.status.value == 'active' and is_owner%}
             <div class="group-block-green">
-        {% elif plan.status == 'inactive' %}
-            <div class="group-block">
-        {% elif plan.status == 'completed' %}
+        {% elif plan.status.value == 'completed' and is_owner%}
             <div class="group-block-dark">
+        {% else %}
+            <div class="group-block">
         {% endif %}
                 <div style="display: flex; flex-wrap: wrap;justify-content: space-between;">
                     <div>{{ plan.name }}</div>

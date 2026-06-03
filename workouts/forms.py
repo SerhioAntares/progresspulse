@@ -1,12 +1,12 @@
 from django import forms
 from workouts.models import Plan, Group, Exercise
 from django.forms import modelformset_factory
-from django.core.exceptions import ValidationError
+from django.forms import inlineformset_factory
 
 class PlanForm(forms.ModelForm):
     class Meta:
         model = Plan
-        fields = ['name', 'progress', 'description', 'is_public', 'number_of_groups']
+        fields = ['name', 'progress', 'description', 'is_public']
 
 class GroupForm(forms.ModelForm):
     name = forms.CharField(
@@ -51,5 +51,13 @@ ExerciseFormSet = modelformset_factory(
     form=ExerciseForm,
     extra=20,
     max_num=20,
+    can_delete=False
+)
+
+GroupFormSet = inlineformset_factory(
+    Plan, Group,
+    form=GroupForm,
+    extra=14,
+    max_num=14,
     can_delete=False
 )

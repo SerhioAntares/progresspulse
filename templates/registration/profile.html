@@ -2,7 +2,7 @@
 
 {% block content %}
     <div class="slim-content">
-        <h1>Здравствуй, {{ user.username }}</h1>
+        <h1>{{ user.username }}</h1>
         <form method="post">
             {% csrf_token %}
             {{ form.as_ul }}
@@ -18,6 +18,9 @@
         <button type="submit" class="btn">Сохранить</button>
         </form>
         <a href="{% url 'password_change' %}" class="btn">Сменить пароль</a>
-        <a href="{% url 'logout' %}" class="btn">Выход</a>
+        <form method="post" action="{% url 'logout' %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn">Выход</button>
+        </form>
     </div>
 {% endblock %}
