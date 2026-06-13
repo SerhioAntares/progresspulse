@@ -79,3 +79,8 @@
     <script src="{% static 'js/main.js' %}"></script> <!--Запускаем скрипт js, он нужен для создания лент с картинками в случаной порядке, их прокрутки и симуляции бесконечности лент-->
 </body>
 </html>
+<script>
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+        input.addEventListener('wheel', event => event.preventDefault());
+    });
+</script>

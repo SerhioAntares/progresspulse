@@ -74,6 +74,9 @@ body { /*Вся страница*/
     padding: 20px;  /*Отступ ещё 20 пикселей*/
 }
 
+.desktop-img { display: block; }
+.mobile-img { display: none; }
+
 @media (max-width: 1680px) {  /*Медиа запрос, если ширина экрана менее 1800 пикселей*/
     .mobile-header {  /*Шапка*/
         display: block;  /*Отображается*/
@@ -96,6 +99,9 @@ body { /*Вся страница*/
     .image-strip { /*Ленты с картинками*/
         display: none; /*Не отображать*/
     }
+
+    .desktop-img { display: none; }
+    .mobile-img { display: block; }
 }
 
 .image-strip { /*Ленты с изображениями*/

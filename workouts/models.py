@@ -36,10 +36,10 @@ class Plan(models.Model):
         else:
             return PlanStatus.COMPLETED
         
-    def ex_for_day(self, day):
+    def ex_for_day(self, day, day_of_week=0):
             result = {}
             for group in self.groups.all():
-                if not getattr(group, MONTHS_EN[day % 7]):
+                if not getattr(group, MONTHS_EN[day_of_week % 7]):
                     for ex in group.exercises.all():
                         result[ex.name, ex.id] = None
                 else:

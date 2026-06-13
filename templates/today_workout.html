@@ -31,10 +31,10 @@
             {% endfor %}
         </div>
         {% if has_log %}
-        <form method="post" action="{% url 'log_today_delete' %}">
+        <form method="post" action="{% url 'log_delete' %}">
             {% csrf_token %}
             <div class="button-group">
-                <button type="submit" class="btn">Отмена</button>
+                <button type="submit" class="btn">Убрать отметку</button>
             </div>
         </form>
         {% else %}
@@ -56,6 +56,21 @@
                 </div>
             {% endfor %}
         </div>
+        {% if has_log %}
+        <form method="post" action="{% url 'log_delete' %}">
+            {% csrf_token %}
+            <div class="button-group">
+                <button type="submit" class="btn">Убрать отметку</button>
+            </div>
+        </form>
+        {% else %}
+            <form method="post" action="{% url 'log_a_day' %}">
+                {% csrf_token %}
+                <div class="button-group">
+                    <button type="submit" name="status" value="rest" class="btn">Отдых</button>
+                </div>
+            </form>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}

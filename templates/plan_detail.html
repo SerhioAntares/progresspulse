@@ -3,12 +3,14 @@
 {% block content %}
 <div class="wide-content">
     <h1>{{ plan.name }}
-    {% if plan.status.value == 'active' %}
-        <div style="color: #227536; font-size: 1.2rem;">Активен</div>
-    {% elif plan.status.value == 'inactive' %}
-        <div style="color: #e72a2a; font-size: 1.2rem;">Неактивен</div>
-    {% elif plan.status.value == 'completed' %}
-        <div style="color: #4b4b4b; font-size: 1.2rem;">Завершён</div>
+    {% if is_owner %}
+        {% if plan.status.value == 'active' %}
+            <div style="color: #227536; font-size: 1.2rem;">Активен</div>
+        {% elif plan.status.value == 'inactive' %}
+            <div style="color: #e72a2a; font-size: 1.2rem;">Неактивен</div>
+        {% elif plan.status.value == 'completed' %}
+            <div style="color: #4b4b4b; font-size: 1.2rem;">Завершён</div>
+        {% endif %}
     {% endif %}
     </h1>
     <form method="post" action="{% url 'like_plan' plan.id %}" style="text-align: right;">
@@ -74,6 +76,11 @@
             </table>
         </div>
     {% endfor %}
+    {% if plan.status.value != 'active' or not is_owner%}
+        <h3>
+            При активации значения в таблице будут скорректированы для соответствующего дня недели.
+        </h3>
+    {% endif %}
     <div class="spacer">
         {% for message in messages %}
             <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
@@ -102,23 +109,24 @@
 </div>
 <script>
     let currentTable = 0;
+    const totalWeeks = {{ amount_of_weeks }};
 
     function showTable(index) {
-        for (let i = 0; i < 4; i++){
+        for (let i = 0; i < totalWeeks; i++){
             document.getElementById('week-' + i).classList.add('hidden');
         }
         document.getElementById('week-' + index).classList.remove('hidden');
     }
 
     document.getElementById('prev').onclick = function(){
-        if (currentTable > 0 ) {
+        if (currentTable > 0) {
             currentTable--;
             showTable(currentTable);
         }
     }
     
     document.getElementById('next').onclick = function(){
-        if (currentTable < 3 ) {
+        if (currentTable < totalWeeks - 1) {
             currentTable++;
             showTable(currentTable);
         }

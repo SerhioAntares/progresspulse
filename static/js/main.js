@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 const imageNumbers = []; // создаём пустой список
-for (let i = 1; i <= 40; i++) { // в цикле от 1 до 40 включительно
+for (let i = 1; i <= 36; i++) { // в цикле от 1 до 40 включительно
     imageNumbers.push(i); // добавляем цифру в список
 }
 

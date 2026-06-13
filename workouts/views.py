@@ -174,24 +174,45 @@ def plan_detail(request, plan_id):
         likes_counter = '♡ '
     likes_counter += str(plan.total_likes())
 
+    if plan.user == request.user:
+        is_owner = True
+    else:
+        is_owner = False
+
+    if plan.status() == PlanStatus.ACTIVE and is_owner:
+        start_weekday = plan.start_date.weekday()
+    else:
+        start_weekday = 0
+
+    if start_weekday == 0:
+        amount_of_weeks = 4
+    else:
+        amount_of_weeks = 5
+
     weeks = []
-    for w in range(4):
+    first_week = True
+    for w in range(amount_of_weeks):
         week = {}
         for day in range(7):
             day_number = day + 7 * w
-            day_data = plan.ex_for_day(day_number)
+            day_data = plan.ex_for_day(day_number - start_weekday, day_number)
             for name, value in day_data.items():
                 if name not in week:
                     week[name] = []
-                week[name].append(value)
+                if first_week and day < start_weekday or w == 4 and day >= start_weekday:
+                    week[name].append(None)
+                else:
+                    week[name].append(value)
         weeks.append(week)
-    
+        first_week = False
     return render(request, 'plan_detail.html', {
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
         'likes_counter': likes_counter,
-        'weekdays': WEEKDAYS_SHORT
+        'weekdays': WEEKDAYS_SHORT,
+        'amount_of_weeks': amount_of_weeks,
+        'is_owner': is_owner
     })
 
 @login_required
@@ -283,14 +304,10 @@ def today_workout(request):
     ex_to_do = []
     for plan in request.user.plans.all():
         if plan.status() == PlanStatus.ACTIVE:
-            for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days).items():
+            for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days, date.today().weekday()).items():
                 if value != None:
                     ex_to_do.append((ex[0], value))
     has_log = Log.objects.filter(user=request.user, date=date.today()).exists()
-    if not ex_to_do and not has_log:
-        Log.objects.create(user = request.user, date = date.today(), status = LogStatus.REST.value)
-        messages.success(request, 'Отдых отмечен')
-        has_log = True
     return render(request, 'today_workout.html', {'ex_to_do': ex_to_do, 'has_log': has_log})
 
 @login_required
@@ -315,25 +332,33 @@ def log_a_day(request):
                 Log.objects.filter(user=request.user, date=date_to_log).delete()
             Log.objects.create(user = request.user, date = date_to_log, status = status)
             messages.success(request, 'День отмечен')
+        if status == 'delete':
+            if Log.objects.filter(user=request.user, date=date_to_log).exists():
+                Log.objects.filter(user=request.user, date=date_to_log).delete()
+            messages.success(request, 'Запись отменена')
     return redirect(link)
 
 @login_required
-def log_today_delete(request):
+def log_delete(request, date = date.today()):
     if request.method == 'POST':
-        Log.objects.filter(user = request.user, date = date.today()).delete()
+        Log.objects.filter(user = request.user, date = date).delete()
         messages.success(request, 'Запись отменена')
     return redirect('today_workout')
 
 @login_required
 def activity_calendar(request, year=None, month=None):
+    selected_day = request.GET.get('day')
+    has_log = False
     if year == month == None:
         year = date.today().year
         month = date.today().month
+    
+    if selected_day:
+        has_log = Log.objects.filter(user=request.user, date=date(year, month, int(selected_day))).exists()
+
 
     if year < 1 or month < 1 or year > 9999 or month > 12:
         raise Http404("Некорректный год или месяц")
-
-    selected_day = request.GET.get('day')
 
     text_date = MONTHS[month-1] + ' ' + str(year)
     selected_text_date = str(selected_day) + ' ' + MONTHS_SEL[month-1]
@@ -369,7 +394,18 @@ def activity_calendar(request, year=None, month=None):
                 log = None
             temp.append((day, log))
         activity_calendar.append(temp)
-    return render(request, 'activity_calendar.html', {'activity_calendar': activity_calendar, 'year': year, 'month': month, 'weekdays': WEEKDAYS_SHORT, 'selected_day': selected_day, 'selected_text_date': selected_text_date, 'next': next, 'prev': prev, 'text_date': text_date})
+    return render(request, 'activity_calendar.html', {
+        'activity_calendar': activity_calendar, 
+        'year': year, 
+        'month': month, 
+        'weekdays': WEEKDAYS_SHORT, 
+        'selected_day': selected_day, 
+        'selected_text_date': selected_text_date, 
+        'next': next, 
+        'prev': prev, 
+        'text_date': text_date,
+        'has_log': has_log
+        })
 
 @login_required
 def like_plan(request, plan_id):

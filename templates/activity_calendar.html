@@ -69,6 +69,11 @@
                 <button type="submit" name="status" value="undone" class="btn">Не выполнено</button>
                 <button type="submit" name="status" value="rest" class="btn">Отдых</button>
             </div>
+            {% if has_log %}
+                <div class="button-group">
+                    <button type="submit" name="status" value="delete" class="btn">Убрать отметку</button>
+                </div>
+            {% endif %}
         </form>
     {% endif %}
 </div>
