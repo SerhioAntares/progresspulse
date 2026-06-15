@@ -5,6 +5,7 @@ from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.http import Http404
+from django.http import HttpResponseBadRequest
 from datetime import date
 import calendar
 from django.core.paginator import Paginator
@@ -17,14 +18,7 @@ def plan_list(request):
     all_plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
     all_plans.sort(key=lambda x: order[x.status()])
-    likes_counters = []
-    for plan in all_plans:
-        if plan.is_user_liked(request.user):
-            likes_counter = '❤️ '
-        else:
-            likes_counter = '♡ '
-        likes_counter += str(plan.total_likes())
-        likes_counters.append(likes_counter)
+    likes_counters = [plan.likes_counter(request.user) for plan in all_plans]
     plans = dict(zip(all_plans, likes_counters))
     
     return render(request, 'plan_list.html', {'plans': plans})
@@ -36,12 +30,7 @@ def plans_top(request):
     paginator = Paginator(public_plans, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
     for plan in page_obj:
-        if plan.is_user_liked(request.user):
-            likes_counter = '❤️ '
-        else:
-            likes_counter = '♡ '
-        likes_counter += str(plan.total_likes())
-        plan.likes_counter = likes_counter
+        plan.likes_counter = plan.likes_counter(request.user)
     
     return render(request, 'plan_top.html', {'page_obj': page_obj})
 
@@ -131,10 +120,10 @@ def exercise_form(request, group_id):
                 exercise = form.save(commit=False)
                 exercise.group = group
                 exercise.save()
-                saved_ids.append(exercise.pk)
+                saved_ids.append(exercise.id)
         
         for exercise in group.exercises.all():
-            if exercise.pk not in saved_ids:
+            if exercise.id not in saved_ids:
                 exercise.delete()
         
         if request.POST.get('save_and_exit'):
@@ -168,16 +157,7 @@ def plan_detail(request, plan_id):
     # Все комплексы с упражнениями
     groups = plan.groups.prefetch_related('exercises')
 
-    if plan.is_user_liked(request.user):
-        likes_counter = '❤️ '
-    else:
-        likes_counter = '♡ '
-    likes_counter += str(plan.total_likes())
-
-    if plan.user == request.user:
-        is_owner = True
-    else:
-        is_owner = False
+    is_owner = plan.user == request.user
 
     if plan.status() == PlanStatus.ACTIVE and is_owner:
         start_weekday = plan.start_date.weekday()
@@ -209,7 +189,7 @@ def plan_detail(request, plan_id):
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
-        'likes_counter': likes_counter,
+        'likes_counter': plan.likes_counter(request.user),
         'weekdays': WEEKDAYS_SHORT,
         'amount_of_weeks': amount_of_weeks,
         'is_owner': is_owner
@@ -326,7 +306,11 @@ def log_a_day(request):
             month = date.today().month
         if not day:
             day = date.today().day
-        date_to_log = date(int(year), int(month), int(day))
+        try:
+            date_to_log = date(int(year), int(month), int(day))
+        except ValueError:
+            return HttpResponseBadRequest("Некорректная дата")
+        
         if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
             if Log.objects.filter(user=request.user, date=date_to_log).exists():
                 Log.objects.filter(user=request.user, date=date_to_log).delete()
@@ -354,11 +338,14 @@ def activity_calendar(request, year=None, month=None):
         month = date.today().month
     
     if selected_day:
-        has_log = Log.objects.filter(user=request.user, date=date(year, month, int(selected_day))).exists()
+        try:
+            has_log = Log.objects.filter(user=request.user, date=date(year, month, int(selected_day))).exists()
+        except ValueError:
+            return HttpResponseBadRequest("Некорректная дата")
 
 
     if year < 1 or month < 1 or year > 9999 or month > 12:
-        raise Http404("Некорректный год или месяц")
+        return HttpResponseBadRequest("Некорректный год или месяц")
 
     text_date = MONTHS[month-1] + ' ' + str(year)
     selected_text_date = str(selected_day) + ' ' + MONTHS_SEL[month-1]
@@ -385,11 +372,7 @@ def activity_calendar(request, year=None, month=None):
         temp = []
         for day in week:
             if day != 0:
-                log = Log.objects.filter(user = request.user, date = date(year, month, day)).first()
-            else:
-                log = None
-            if log:
-                log = LogStatus(log.status)
+                log = LogStatus(Log.objects.filter(user = request.user, date = date(year, month, day)).first().status)
             else:
                 log = None
             temp.append((day, log))

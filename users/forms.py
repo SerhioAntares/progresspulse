@@ -13,8 +13,8 @@ class ProfileEditForm(forms.ModelForm):
         if not email:
             return email
         users_with_same_email = User.objects.filter(email=email)
-        if self.instance and self.instance.pk:
-            users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
+        if self.instance and self.instance.id:
+            users_with_same_email = users_with_same_email.exclude(pk=self.instance.id)
         if users_with_same_email.exists():
             raise ValidationError('Пользователь с таким email уже существует')
         return email
@@ -35,8 +35,8 @@ class RegistrationForm(UserCreationForm):
         if not email:
             return email
         users_with_same_email = User.objects.filter(email=email)
-        if self.instance and self.instance.pk:
-            users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
+        if self.instance and self.instance.id:
+            users_with_same_email = users_with_same_email.exclude(id=self.instance.id)
         if users_with_same_email.exists():
             raise ValidationError('Пользователь с таким email уже существует')
         return email

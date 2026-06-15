@@ -77,6 +77,12 @@ body { /*Вся страница*/
 .desktop-img { display: block; }
 .mobile-img { display: none; }
 
+.button-group {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
 @media (max-width: 1680px) {  /*Медиа запрос, если ширина экрана менее 1800 пикселей*/
     .mobile-header {  /*Шапка*/
         display: block;  /*Отображается*/
@@ -102,6 +108,11 @@ body { /*Вся страница*/
 
     .desktop-img { display: none; }
     .mobile-img { display: block; }
+
+    .button-group {
+    flex-wrap: wrap;
+    gap: 0px;
+    }
 }
 
 .image-strip { /*Ленты с изображениями*/
@@ -259,18 +270,11 @@ h4 {
     min-height: 60px;
 }
 
-.button-group {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-}
-
-@media (max-width: 1680px) {
-    .button-group {
-    flex-wrap: wrap;
-    gap: 0px;
-    }
-
+.btn:disabled {
+    background: #1a1a1a;
+    border: 1px solid #797979;
+    cursor: default;
+    opacity: 1;
 }
 
 .spacer {
@@ -331,19 +335,6 @@ h4 {
 
 .group-block.hidden {
     display: none;
-}
-
-.btn3, .btn3:hover{
-    background: #343a40;
-    color: white;
-    text-decoration: none;
-    padding: 15px;
-    border-radius: 5px;
-    border: none;
-    cursor: pointer;
-    display: block;
-    width: 100%;
-    margin: 0 auto 15px auto;
 }
 
 .hidden {
@@ -460,4 +451,26 @@ h4 {
 
 .overlay.hidden {
     display: none;
+}
+
+.success {
+    display: block; 
+    width: 100% ;
+    color: #12a833; 
+    padding: 15px 40px; 
+    border-radius: 5px; 
+    font-size: 1.1rem; 
+    margin-bottom: 20px;
+    border: 1px solid #12a833; 
+}
+
+.fail {
+    display: block; 
+    width: 100%; 
+    color: #bb1414; 
+    padding: 15px 40px;
+    border-radius: 5px; 
+    font-size: 1.1rem; 
+    margin-bottom: 20px;
+    border: 1px solid #bb1414; 
 }

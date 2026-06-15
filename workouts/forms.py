@@ -3,6 +3,7 @@ from workouts.models import Plan, Group, Exercise
 from django.forms import modelformset_factory
 from django.forms import inlineformset_factory
 from django.core.validators import MinValueValidator, MaxValueValidator
+from workouts.validators import validate_no_special_chars, validate_no_forbidden_words
 
 class PlanForm(forms.ModelForm):
     progress = forms.IntegerField(
@@ -11,7 +12,20 @@ class PlanForm(forms.ModelForm):
         widget=forms.NumberInput(attrs={'min': 0, 'max': 100, 'step': 1}),
         help_text='от 0 до 100'
     )
-        
+
+    name = forms.CharField(
+        label='Название',
+        validators=[validate_no_special_chars, validate_no_forbidden_words],
+        error_messages={'required': 'Введите название плана'}
+    )
+
+    description = forms.CharField(
+        label='Описание',
+        widget=forms.Textarea,
+        validators=[validate_no_special_chars, validate_no_forbidden_words],
+        required=False
+    )
+
     class Meta:
         model = Plan
         fields = ['name', 'progress', 'description', 'is_public']
@@ -20,6 +34,7 @@ class GroupForm(forms.ModelForm):
     name = forms.CharField(
         label='Название',
         widget=forms.TextInput(attrs={'required': True}),
+        validators=[validate_no_special_chars, validate_no_forbidden_words],
         error_messages={'required': 'Введите название комплекса'}
     )
     
@@ -33,6 +48,7 @@ class ExerciseForm(forms.ModelForm):
         label='Название',
         max_length=50,
         widget=forms.TextInput(attrs={'required': True}),
+        validators=[validate_no_special_chars, validate_no_forbidden_words],
         error_messages={'required': 'Введите название упражнения', 'max_length': 'Название не может быть длиннее 50 символов'}
     )
 

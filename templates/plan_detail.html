@@ -44,8 +44,8 @@
         </div>
     {% endfor %}
     <div style="display: flex; justify-content: center; gap: 20px;">
-        <a id="prev" class="btn">Предыдущая неделя</a>
-        <a id="next" class="btn">Следующая неделя</a>
+        <button id="prev" class="btn btn-inactive" disabled>Предыдущая неделя</button>
+        <button id="next" class="btn">Следующая неделя</button>
     </div>
     {% for week in weeks %}
         <div id="week-{{ forloop.counter0 }}" class="table">
@@ -83,7 +83,7 @@
     {% endif %}
     <div class="spacer">
         {% for message in messages %}
-            <div style="display: block; width: 100% ;background: #053f12; padding: 15px 40px; border-radius: 5px; font-size: 1.1rem; border: none; margin-bottom: 20px;">
+            <div class="success">
                 {{ message }}
             </div>
         {% endfor %}
@@ -118,10 +118,28 @@
         document.getElementById('week-' + index).classList.remove('hidden');
     }
 
+    function updateButtons() {
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        
+        if (currentTable === 0) {
+            prevBtn.disabled = true;
+        } else {
+            prevBtn.disabled = false;
+        }
+        
+        if (currentTable === totalWeeks - 1) {
+            nextBtn.disabled = true;
+        } else {
+            nextBtn.disabled = false;
+        }
+    }
+
     document.getElementById('prev').onclick = function(){
         if (currentTable > 0) {
             currentTable--;
             showTable(currentTable);
+            updateButtons();
         }
     }
     
@@ -129,9 +147,11 @@
         if (currentTable < totalWeeks - 1) {
             currentTable++;
             showTable(currentTable);
+            updateButtons();
         }
     }
 
     showTable(0)
+    updateButtons();
 </script>
 {% endblock %}

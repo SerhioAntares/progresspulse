@@ -58,6 +58,13 @@ class Plan(models.Model):
     
     def is_user_liked(self, user):
         return self.liked_users.filter(id=user.id).exists()
+    
+    def likes_counter(self, user):
+        if self.is_user_liked(user):
+            likes_counter = '❤️ '
+        else:
+            likes_counter = '♡ '
+        return likes_counter + str(self.total_likes())
 
 class Group(models.Model):
     name = models.CharField(max_length=50, verbose_name='Название')
@@ -129,7 +136,7 @@ class Exercise(models.Model):
             if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минуты'
             
-        if num == 1:
+        if last_digit == 1:
             if unit == ExerciseUnit.REPS.value:
                 return f'{num} Повторение'
             if unit == ExerciseUnit.SECS.value:

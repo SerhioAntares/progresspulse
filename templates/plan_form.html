@@ -11,10 +11,10 @@
                 </div>
                 <h2>Процент ежедневного увеличения нагрузки по умолчанию:</h2>
                 <h3>Может быть выбран из предложенных или указан вручную. Этот процент будет указан на странице плана и будет по умолчанию выбираться при создании упражнений.</h3>
-                <div style="display: flex; justify-content: center; gap: 1%; max-width: 100%;">
-                    <button type="button" onclick="setProgress(3)" class="btn3">Лёгкий</button>
-                    <button type="button" onclick="setProgress(5)" class="btn3">Средний</button>
-                    <button type="button" onclick="setProgress(7)" class="btn3">Сложный</button>
+                <div class="button-group">
+                    <button type="button" onclick="setProgress(3)" class="btn">Лёгкий</button>
+                    <button type="button" onclick="setProgress(5)" class="btn">Средний</button>
+                    <button type="button" onclick="setProgress(7)" class="btn">Сложный</button>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px;">
                     {{ form.progress }}
@@ -27,7 +27,19 @@
                     <label style="margin-bottom: 0;">Опубликовать план:</label>
                     {{ form.is_public }}
             </div>
-            <div class="spacer"></div>
+            <div class="spacer">
+                {% if form.errors %}
+                    <div class="spacer">
+                        <div class="fail">
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
             <div class="button-group">
                 {% if plan_id %}
                     <a href="{% url 'plan_detail' plan_id %}" class="btn">Назад</a>
