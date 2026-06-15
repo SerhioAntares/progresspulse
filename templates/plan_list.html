@@ -10,13 +10,7 @@
         {% else %}
             <p class="center-text">У вас пока нет планов</p>
         {% endif %}
-        <div class="spacer">
-            {% for message in messages %}
-                <div class="success">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
+        <div class="spacer"></div>
         <a href="/create" class="btn">Создать план</a>
     </div>
 {% endblock %}

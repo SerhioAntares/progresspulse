@@ -83,6 +83,33 @@ body { /*Вся страница*/
     gap: 20px;
 }
 
+/* Тёмная тема для тостов */
+.toast {
+    background-color: #2d2d2d;
+    color: white;
+    border: 1px solid #555;
+    min-width: 400px;
+    font-size: 1.2rem;
+}
+
+.toast-header {
+    background-color: #343a40;
+    color: white;
+    border-bottom: 1px solid #555;
+    font-size: 1.1rem;
+    padding: 14px 18px;
+}
+
+.toast-header .btn-close {
+    filter: invert(1);
+}
+
+.toast-body {
+    color: white;
+    font-size: 1.1rem;
+    padding: 14px 18px;
+}
+
 @media (max-width: 1680px) {  /*Медиа запрос, если ширина экрана менее 1800 пикселей*/
     .mobile-header {  /*Шапка*/
         display: block;  /*Отображается*/
@@ -112,6 +139,22 @@ body { /*Вся страница*/
     .button-group {
     flex-wrap: wrap;
     gap: 0px;
+    }
+
+    /* Уведомления для мобильных устройств — возвращаем стандартный размер */
+    .toast {
+        min-width: auto;
+        font-size: 0.9rem;
+    }
+    
+    .toast-header {
+        font-size: 0.9rem;
+        padding: 8px 12px;
+    }
+    
+    .toast-body {
+        font-size: 0.9rem;
+        padding: 8px 12px;
     }
 }
 
@@ -453,24 +496,30 @@ h4 {
     display: none;
 }
 
-.success {
-    display: block; 
-    width: 100% ;
-    color: #12a833; 
-    padding: 15px 40px; 
-    border-radius: 5px; 
-    font-size: 1.1rem; 
-    margin-bottom: 20px;
-    border: 1px solid #12a833; 
+/* Подсветка поля с ошибкой */
+input.error, select.error, textarea.error {
+    border: 1px solid #bb1414;
+}
+
+
+/* Красная рамка для полей, у которых есть ошибки */
+.errorlist + input,
+.errorlist + select,
+.errorlist + textarea,
+li:has(.errorlist) input,
+li:has(.errorlist) select,
+li:has(.errorlist) textarea {
+    border: 1px solid #bb1414;
+}
+
+/* Либо более простой вариант — добавить класс вручную */
+.has-error input,
+.has-error select,
+.has-error textarea {
+    border: 1px solid #bb1414;
 }
 
 .fail {
     display: block; 
-    width: 100%; 
     color: #bb1414; 
-    padding: 15px 40px;
-    border-radius: 5px; 
-    font-size: 1.1rem; 
-    margin-bottom: 20px;
-    border: 1px solid #bb1414; 
 }

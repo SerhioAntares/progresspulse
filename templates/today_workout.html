@@ -23,13 +23,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="spacer">
-            {% for message in messages %}
-                <div class="success">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
+        <div class="spacer"></div>
         {% if has_log %}
         <form method="post" action="{% url 'log_delete' %}">
             {% csrf_token %}
@@ -49,13 +43,7 @@
         {% endif %}
     {% else %}
         <h4>Сегодня отдых</h4>
-        <div class="spacer">
-            {% for message in messages %}
-                <div class="success">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
+        <div class="spacer"></div>
         {% if has_log %}
         <form method="post" action="{% url 'log_delete' %}">
             {% csrf_token %}

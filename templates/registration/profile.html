@@ -6,15 +6,7 @@
         <form method="post">
             {% csrf_token %}
             {{ form.as_ul }}
-        <div class="spacer">
-            {% if messages %} 
-                {% for message in messages %}
-                    <div class="success">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        </div>
+        <div class="spacer"></div>
         <button type="submit" class="btn">Сохранить</button>
         </form>
         <a href="{% url 'password_change' %}" class="btn">Сменить пароль</a>

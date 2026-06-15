@@ -77,10 +77,44 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script> <!--Запускаем скрипт bootstrap, он нужен для откртия меню на мобильных устройствах-->
     <script src="{% static 'js/main.js' %}"></script> <!--Запускаем скрипт js, он нужен для создания лент с картинками в случаной порядке, их прокрутки и симуляции бесконечности лент-->
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        {% for message in messages %}
+        <div class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="3000">
+            <div class="toast-header">
+                <strong class="me-auto">
+                    {% if message.tags == 'success' %}✅ Успех{% elif message.tags == 'error' %}⚠️ Ошибка{% else %}ℹ️ Информация{% endif %}
+                </strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+            </div>
+            <div class="toast-body">
+                {{ message }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+
+    {% for message in messages %}
+        <div>Тег: {{ message.tags }}, текст: {{ message }}</div>
+    {% endfor %}
+
 </body>
 </html>
 <script>
     document.querySelectorAll('input[type="number"]').forEach(input => {
         input.addEventListener('wheel', event => event.preventDefault());
+    });
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var toastElList = [].slice.call(document.querySelectorAll('.toast'));
+        toastElList.map(function(toastEl) {
+            var toast = new bootstrap.Toast(toastEl, {
+                autohide: true,
+                delay: 4000
+            });
+            toast.show();
+        });
     });
 </script>

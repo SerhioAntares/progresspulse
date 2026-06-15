@@ -50,11 +50,6 @@
     </div>
     <h3>Для внесения отметки, выберите день.</h3>
     <div class="spacer">
-        {% for message in messages %}
-            <div class="success">
-                {{ message }}
-            </div>
-        {% endfor %}
     </div>
     {% if selected_day %}
         <h4>{{ selected_text_date }}</h4>

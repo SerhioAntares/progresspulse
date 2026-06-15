@@ -372,9 +372,11 @@ def activity_calendar(request, year=None, month=None):
         temp = []
         for day in week:
             if day != 0:
-                log = LogStatus(Log.objects.filter(user = request.user, date = date(year, month, day)).first().status)
+                log = Log.objects.filter(user = request.user, date = date(year, month, day)).first()
             else:
                 log = None
+            if log:
+                log = LogStatus(log.status)
             temp.append((day, log))
         activity_calendar.append(temp)
     return render(request, 'activity_calendar.html', {
