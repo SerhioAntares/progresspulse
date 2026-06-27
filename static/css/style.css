@@ -325,6 +325,10 @@ h4 {
     margin: 18px 0;
 }
 
+.spacer2 {
+    min-height: 30px;
+}
+
 .text {
     font-size: 1.2rem;
     margin-bottom: 60px;
@@ -496,11 +500,12 @@ h4 {
     display: none;
 }
 
-/* Подсветка поля с ошибкой */
-input.error, select.error, textarea.error {
+/* Для ручного добавления класса */
+.has-error input,
+.has-error select,
+.has-error textarea {
     border: 1px solid #bb1414;
 }
-
 
 /* Красная рамка для полей, у которых есть ошибки */
 .errorlist + input,
@@ -512,14 +517,50 @@ li:has(.errorlist) textarea {
     border: 1px solid #bb1414;
 }
 
-/* Либо более простой вариант — добавить класс вручную */
-.has-error input,
-.has-error select,
-.has-error textarea {
-    border: 1px solid #bb1414;
-}
-
 .fail {
     display: block; 
     color: #bb1414; 
+    margin-bottom: 0;
+}
+
+.group-block ul {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    list-style: none;
+    padding: 0;
+    gap: 5px;
+    margin: 10px 0;
+}
+
+.group-block li:has(input[type="checkbox"]) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    min-width: 35px;
+}
+
+.group-block li:has(input[type="checkbox"]) label {
+    font-size: 1rem;
+    margin-bottom: 2px;
+    font-weight: normal;
+}
+
+.group-block li:has(input[type="checkbox"]) input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+}
+
+/* Остальные поля (название) */
+.group-block li:not(:has(input[type="checkbox"])) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.group-block .errorlist {
+    display: none;
 }

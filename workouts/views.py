@@ -78,10 +78,24 @@ def group_form(request, plan_id):
     formset = GroupFormSet(request.POST or None, instance=plan)
     is_edit = request.session.pop('is_edit', False)  # удаляем после чтения
     request.session['is_edit'] = is_edit
+    has_errors = False
     
     if request.method == 'POST':
         saved_group_ids = []
         
+        for form in formset.forms:
+            name = request.POST.get(form.add_prefix('name'), '')
+            if name and not form.is_valid():
+                has_errors = True
+        if has_errors:
+            return render(request, 'group_form.html', {
+                'formset': formset,
+                'plan_id': plan_id,
+                'existing_count': plan.groups.count(),
+                'is_edit': is_edit,
+                'post_data': request.POST.dict()
+            })
+
         for form in formset.forms:
             if form.is_valid() and form.cleaned_data.get('name'):
                 group = form.save(commit=False)
@@ -100,7 +114,7 @@ def group_form(request, plan_id):
             return redirect('plan_detail', plan_id=plan.id)
         return redirect('exercise_form', group_id=first_group.id)
     
-    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count(), 'is_edit': is_edit})
+    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count(), 'is_edit': is_edit, 'post_data': request.POST.dict()})
 
 @login_required
 def exercise_form(request, group_id):
@@ -111,10 +125,29 @@ def exercise_form(request, group_id):
     current_index = groups.index(group)
     existing_count = group.exercises.count()
     is_edit = request.session.get('is_edit', False)  # удаляем после чтения
+    has_errors = False
+    is_last = (current_index == len(groups) - 1)
 
     if request.method == 'POST':
         formset = ExerciseFormSet(request.POST)
         saved_ids = []
+        for form in formset:
+            name = request.POST.get(form.add_prefix('name'), '')
+            if name and not form.is_valid():
+                has_errors = True
+            
+        if has_errors:
+            return render(request, 'exercise_form.html', {
+                'formset': formset,
+                'group': group,
+                'existing_count': existing_count,
+                'plan_progress': plan.progress,
+                'is_last': is_last,
+                'plan_id': plan_id,
+                'is_edit': is_edit,
+                'post_data': request.POST.dict()
+            })
+        
         for form in formset:
             if form.is_valid():
                 exercise = form.save(commit=False)
@@ -136,7 +169,6 @@ def exercise_form(request, group_id):
     else:
         formset = ExerciseFormSet(queryset=group.exercises.all())
     
-    is_last = (current_index == len(groups) - 1)
     return render(request, 'exercise_form.html', {
         'formset': formset,
         'group': group,
@@ -144,7 +176,8 @@ def exercise_form(request, group_id):
         'plan_progress': plan.progress,
         'is_last': is_last,
         'plan_id': plan_id,
-        'is_edit': is_edit
+        'is_edit': is_edit,
+        'post_data': request.POST.dict()
     })
 
 def plan_detail(request, plan_id):

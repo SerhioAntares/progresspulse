@@ -76,10 +76,12 @@
             </table>
         </div>
     {% endfor %}
-    {% if plan.status.value != 'active' or not is_owner%}
-        <h3>
-            При активации значения в таблице будут скорректированы для соответствующего дня недели.
-        </h3>
+    <h3>
+        {% if plan.status.value != 'active' or not is_owner%}
+            Таблица начинается с понедельника. При активации план будет привязан к текущему дню.
+        {% else %}
+            Таблица начинается с дня активации плана.
+    </h3>
     {% endif %}
     <div class="spacer"></div>
     {% if plan.user == request.user %}

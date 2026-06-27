@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load custom_filters %}
 
 {% block content %}
     <div class="wide-content">
@@ -9,8 +10,10 @@
             {% for form in formset %}
                 {{ form.id }}
                 <div id="group-{{ forloop.counter0 }}" class="group-block {% if forloop.counter0 >= existing_count %}hidden{% endif %}">
-                    {{ form.name.label_tag }}
-                    {{ form.name }}
+                    <div class="{% if form.name.errors %}has-error{% endif %}">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}
+                    </div>
                     <div style="display: flex; flex-wrap: wrap; justify-content: space-around; margin-top: 10px;">
                         <div style="text-align: center;">Пн<br>{{ form.monday }}</div>
                         <div style="text-align: center;">Вт<br>{{ form.tuesday }}</div>
@@ -20,8 +23,8 @@
                         <div style="text-align: center;">Сб<br>{{ form.saturday }}</div>
                         <div style="text-align: center;">Вс<br>{{ form.sunday }}</div>
                     </div>
-                    {% if form.errors %}
-                        <div class="spacer">
+                    <div class="spacer2">
+                        {% if form.errors %}
                             <div class="fail">
                                 {% for field, errors in form.errors.items %}
                                     {% for error in errors %}
@@ -29,11 +32,10 @@
                                     {% endfor %}
                                 {% endfor %}
                             </div>
-                        </div>
-                    {% endif %}
+                        {% endif %}
+                    </div>
                 </div>
             {% endfor %}
-            <div class="spacer"></div>
             <div class="button-group">
                 <button type="button" id="add-group" class="btn">Добавить комплекс</button>
                 <button type="button" id="remove-group" class="btn">Убрать комплекс</button>
@@ -102,6 +104,48 @@
                 if (addButton) {
                     addButton.click();
                 }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Проверяем, есть ли ошибки в форме
+            const hasErrors = {{ formset.errors|yesno:"true,false" }};
+            const postData = {{ post_data|safe }};
+            
+            // Только если есть ошибки
+            if (hasErrors) {
+                // Показываем все формы, которые были заполнены
+                let filledGroups = 0;
+                for (let key in postData) {
+                    if (key.startsWith('groups-') && key.endsWith('-name') && postData[key]) {
+                        filledGroups++;
+                    }
+                }
+                
+                if (filledGroups === 0) filledGroups = 1;
+                
+                for (let i = 0; i < filledGroups; i++) {
+                    const block = document.getElementById('group-' + i);
+                    if (block) {
+                        block.classList.remove('hidden');
+                        block.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
+                    }
+                }
+                
+                // Заполняем поля
+                document.querySelectorAll('.group-block input[type="text"]').forEach(input => {
+                    const name = input.getAttribute('name');
+                    if (postData[name]) {
+                        input.value = postData[name];
+                    }
+                });
+                
+                document.querySelectorAll('.group-block input[type="checkbox"]').forEach(checkbox => {
+                    const name = checkbox.getAttribute('name');
+                    if (postData[name]) {
+                        checkbox.checked = true;
+                    }
+                });
             }
         });
     </script>

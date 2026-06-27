@@ -6,8 +6,10 @@
         <form method="post">
             {% csrf_token %}
                 <div class="marg">
-                    <label>Название плана:</label>
-                    {{ form.name }}
+                    <div class="{% if form.name.errors %}has-error{% endif %}">
+                        <label>Название плана:</label>
+                        {{ form.name }}
+                    </div>
                 </div>
                 <h2>Процент ежедневного увеличения нагрузки по умолчанию:</h2>
                 <h3>Может быть выбран из предложенных или указан вручную. Этот процент будет указан на странице плана и будет по умолчанию выбираться при создании упражнений.</h3>
@@ -20,8 +22,10 @@
                     {{ form.progress }}
                 </div>
             <div style="margin-bottom: 20px; text-align: left;">
-                <label>Описание:</label>
-                {{ form.description }}
+                <div class="{% if form.description.errors %}has-error{% endif %}">
+                    <label>Описание:</label>
+                    {{ form.description }}
+                </div>
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
                     <label style="margin-bottom: 0;">Опубликовать план:</label>

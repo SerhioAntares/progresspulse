@@ -10,8 +10,8 @@
                 {{ form.id }}
                 <div id="group-{{ forloop.counter0 }}" class="group-block {% if forloop.counter0 >= existing_count %}hidden{% endif %}">
                     {{ form.as_ul }}
-                    {% if form.errors %}
-                        <div class="spacer">
+                    <div class="spacer2">
+                        {% if form.errors %}
                             <div class="fail">
                                 {% for field, errors in form.errors.items %}
                                     {% for error in errors %}
@@ -19,8 +19,8 @@
                                     {% endfor %}
                                 {% endfor %}
                             </div>
-                        </div>
-                    {% endif %}
+                        {% endif %}
+                    </div>
                 </div>
             {% endfor %}
             <div class="button-group">
@@ -119,5 +119,56 @@
                 }
             }
         });
+
+        document.addEventListener('DOMContentLoaded', function() {
+        // Проверяем, есть ли ошибки в форме
+        const hasErrors = {{ formset.errors|yesno:"true,false" }};
+        const postData = {{ post_data|safe }};
+        
+        // Только если есть ошибки
+        if (hasErrors) {
+            // Показываем все формы, которые были заполнены
+            let filledForms = 0;
+            for (let key in postData) {
+                if (key.startsWith('form-') && key.endsWith('-name') && postData[key]) {
+                    filledForms++;
+                }
+            }
+            
+            if (filledForms === 0) filledForms = 1;
+            
+            for (let i = 0; i < filledForms; i++) {
+                const block = document.getElementById('group-' + i);
+                if (block) {
+                    block.classList.remove('hidden');
+                    block.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
+                }
+            }
+            
+            // Заполняем поля
+            document.querySelectorAll('.group-block input[type="text"]').forEach(input => {
+                const name = input.getAttribute('name');
+                if (postData[name]) {
+                    input.value = postData[name];
+                }
+            });
+            
+            // Заполняем select (единицы измерения)
+            document.querySelectorAll('.group-block select').forEach(select => {
+                const name = select.getAttribute('name');
+                if (postData[name]) {
+                    select.value = postData[name];
+                }
+            });
+            
+            // Заполняем прогресс
+            document.querySelectorAll('.group-block input[name$="-progress"]').forEach(input => {
+                const name = input.getAttribute('name');
+                if (postData[name]) {
+                    input.value = postData[name];
+                }
+            });
+        }
+    });
     </script>
 {% endblock %}
