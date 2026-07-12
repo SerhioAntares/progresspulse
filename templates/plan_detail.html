@@ -48,8 +48,10 @@
         <button id="next" class="btn">Следующая неделя</button>
     </div>
     {% for week in weeks %}
-        <div id="week-{{ forloop.counter0 }}" class="table">
+        <div id="title-{{ forloop.counter0 }}">
             <h4>Неделя {{ forloop.counter }}</h4>
+        </div>
+        <div id="week-{{ forloop.counter0 }}" class="table">
             <table>
                 <thead>
                     <tr>
@@ -81,27 +83,33 @@
             Таблица начинается с понедельника. При активации план будет привязан к текущему дню.
         {% else %}
             Таблица начинается с дня активации плана.
+        {% endif %}
     </h3>
-    {% endif %}
     <div class="spacer"></div>
     {% if plan.user == request.user %}
         <div class="button-group">
-            <a href="{% url 'plan_edit' plan.id %}" class="btn">Редактировать</a>
-            <a href="{% url 'plan_delete' plan.id %}" class="btn">Удалить</a>
-        </div>
-    {% endif %}
-    <div class="button-group">
-        {% if plan.user.username == user.username %}
             {% if plan.status.value != 'active' %}
                 <a href="{% url 'plan_activate' plan.id %}" class="btn">Активировать</a>
             {% else %}
                 <a href="{% url 'plan_deactivate' plan.id %}" class="btn">Деактивировать</a>
             {% endif %}
-        {% else %}
+            <form method="post" action="{% url 'plan_publish' plan.id %}" style="width: 100%">
+                {% csrf_token %}
+                <button type="submit" class="btn">
+                    {% if plan.is_public %}Снять с публикации{% else %}Опубликовать{% endif %}
+                </button>
+            </form>
+        </div>
+        <div class="button-group">
+            <a href="{% url 'plan_edit' plan.id %}" class="btn">Редактировать</a>
+            <a href="{% url 'plan_delete' plan.id %}" class="btn">Удалить</a>
+        </div>
+    {% else %}
+        <div class="button-group">
             <a href="{% url 'copy_plan' plan.id %}" class="btn">Скопировать себе</a>
-        {% endif %}
-        <a href="{% url 'plans' %}" class="btn">Назад</a>
-    </div>
+            <a href="{% url 'plans' %}" class="btn">Назад</a>
+        </div>
+    {% endif %}
 </div>
 <script>
     let currentTable = 0;
@@ -110,8 +118,10 @@
     function showTable(index) {
         for (let i = 0; i < totalWeeks; i++){
             document.getElementById('week-' + i).classList.add('hidden');
+            document.getElementById('title-' + i).classList.add('hidden');
         }
         document.getElementById('week-' + index).classList.remove('hidden');
+        document.getElementById('title-' + index).classList.remove('hidden');
     }
 
     function updateButtons() {

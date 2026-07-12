@@ -50,7 +50,6 @@
         const planProgress = Number('{{ plan_progress }}');
         let visibleExercises = {{existing_count}};
         if (visibleExercises === 0) visibleExercises = 1;
-        const maxExercises = 20;
 
         document.getElementById('add-exercise').onclick = () => {
             const hiddenBlocks = Array.from(document.querySelectorAll('.group-block.hidden'));

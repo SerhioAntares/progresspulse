@@ -27,7 +27,7 @@
                 {% endif %}
                 <br>
                 {% if plan.description %}
-                    {{ plan.description|truncatechars:100 }}<br>
+                    {{ plan.short_description|linebreaksbr }}
                 {% endif %}
             </div>
     </a>

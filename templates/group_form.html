@@ -41,24 +41,23 @@
                 <button type="button" id="remove-group" class="btn">Убрать комплекс</button>
             </div>
             <div class="button-group">
+                <button type="submit" class="btn">Далее</button>
+            </div>
+            <div class="button-group">
                 {% if is_edit %}
                     <a href="{% url 'plan_detail' plan_id %}" class="btn">Выйти</a>
                     <button type="submit" class="btn" name="save_and_exit" value='1'>Сохранить и выйти</button>
                 {% endif %}
-            </div>
-            <div class="button-group">
-                <button type="submit" class="btn">Далее</button>
             </div>
         </form>
     </div>
     <script>
         let visibleGroups = {{existing_count}};
         if (visibleGroups === 0 ) visibleGroups = 1;
-        const maxGroups = 14;
 
         document.getElementById('add-group').onclick = () => {
             const hiddenBlocks = Array.from(document.querySelectorAll('.group-block.hidden'));
-            if (hiddenBlocks.length > 0 && visibleGroups < maxGroups) {
+            if (hiddenBlocks.length > 0) {
                 const firstHidden = hiddenBlocks[0]
                 firstHidden.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
                 firstHidden.classList.remove('hidden');
