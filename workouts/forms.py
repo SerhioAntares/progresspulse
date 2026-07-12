@@ -1,11 +1,88 @@
+"""Формы для приложения workouts.
+
+Содержит:
+- Формы для аутентификации и управления профилем
+- Формы для создания и редактирования планов тренировок
+- Формы для управления группами и упражнениями
+- Формсеты для массового редактирования
+"""
+
 from django import forms
 from workouts.models import Plan, Group, Exercise
-from django.forms import modelformset_factory
-from django.forms import inlineformset_factory
+from django.forms import modelformset_factory, inlineformset_factory
 from django.core.validators import MinValueValidator, MaxValueValidator
 from workouts.validators import validate_no_special_chars, validate_no_forbidden_words
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.contrib.auth.forms import UserCreationForm
+from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
+
+class UniqueEmailMixin:
+    """Миксин для проверки уникальности email."""
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if not email:
+            return email
+        users_with_same_email = User.objects.filter(email=email)
+        if self.instance and self.instance.id:
+            users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
+        if users_with_same_email.exists():
+            raise ValidationError('Пользователь с таким email уже существует')
+        return email
+
+class ProfileEditForm(UniqueEmailMixin, forms.ModelForm):
+    """Форма для редактирования профиля пользователя.
+
+    Поля/атрибуты:
+        email (str): адрес электронной почты
+
+    Методы:
+        clean_email(): проверяет, что email не занят другим пользователем
+    """
+
+    class Meta:
+        model = User
+        fields = ['email']
+        
+class RegistrationForm(UniqueEmailMixin, UserCreationForm):
+    """Форма регистрации пользователя.
+
+    Поля/атрибуты:
+        username (str): имя пользователя
+        email (str): адрес электронной почты
+        password1 (str): пароль
+        password2 (str): подтверждение пароля
+
+    Методы:
+        clean_email(): проверяет, что email не занят другим пользователем
+    """
+
+    username = forms.CharField(
+        label='Имя пользователя',
+        max_length=150,
+        validators=[validate_no_special_chars, validate_no_forbidden_words],
+        help_text='Обязательное поле. Не более 150 символов. Только буквы, цифры и символы @/./+/-/_'
+    )
+
+    password1 = forms.CharField(
+        label='Пароль',
+        widget=forms.PasswordInput,
+        help_text='Придумайте надежный пароль (минимум 8 символов).'
+    )
+
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'password1', 'password2']
 
 class PlanForm(forms.ModelForm):
+    """Форма создания тренировочного плана.
+
+    Поля/атрибуты:
+        name (str): название
+        progress (int): процент ежедневного увеличения нагрузки
+        description (str): описание
+    """
+
     progress = forms.IntegerField(
         label='Процент ежедневного увеличения нагрузки',
         validators=[MinValueValidator(0), MaxValueValidator(100)],
@@ -28,9 +105,22 @@ class PlanForm(forms.ModelForm):
 
     class Meta:
         model = Plan
-        fields = ['name', 'progress', 'description', 'is_public']
+        fields = ['name', 'progress', 'description']
 
 class GroupForm(forms.ModelForm):
+    """Форма создания комплекса упражнений.
+
+    Поля/атрибуты:
+        name (str): название комплекса
+        monday (bool): выполняется по понедельникам
+        tuesday (bool): выполняется по вторникам
+        wednesday (bool): выполняется по средам
+        thursday (bool): выполняется по четвергам
+        friday (bool): выполняется по пятницам
+        saturday (bool): выполняется по субботам
+        sunday (bool): выполняется по воскресеньям
+    """
+
     name = forms.CharField(
         label='Название',
         widget=forms.TextInput(attrs={'required': True}),
@@ -43,6 +133,15 @@ class GroupForm(forms.ModelForm):
         fields = ['name', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
     
 class ExerciseForm(forms.ModelForm):
+    """Форма создания упражнения.
+
+    Поля/атрибуты:
+        name (str): название упражнения
+        unit (str): мера измерения (повторения, секунды, минуты)
+        base_value (int): стартовое значение для первого дня
+        progress (int): процент увеличения нагрузки
+    """
+
     name = forms.CharField(
         required=True,
         label='Название',
@@ -61,12 +160,12 @@ class ExerciseForm(forms.ModelForm):
     )
 
     progress = forms.IntegerField(
-    required=True,
-    label='Процент увеличения нагрузки',
-    widget=forms.NumberInput(attrs={'required': True, 'min': 0, 'max': 100, 'step': '1'}),
-    validators=[MinValueValidator(0), MaxValueValidator(100)],
-    error_messages={'required': 'Введите процент увеличения'}
-)
+        required=True,
+        label='Процент увеличения нагрузки',
+        widget=forms.NumberInput(attrs={'required': True, 'min': 0, 'max': 100, 'step': '1'}),
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        error_messages={'required': 'Введите процент увеличения'}
+    )
 
     class Meta:
         model = Exercise
@@ -75,15 +174,17 @@ class ExerciseForm(forms.ModelForm):
 ExerciseFormSet = modelformset_factory(
     Exercise,
     form=ExerciseForm,
-    extra=20,
-    max_num=20,
+    extra=MAX_EXERCISES_PER_GROUP,
+    max_num=MAX_EXERCISES_PER_GROUP,
     can_delete=False
 )
+"""Формсет для управления упражнениями в группе."""
 
 GroupFormSet = inlineformset_factory(
     Plan, Group,
     form=GroupForm,
-    extra=14,
-    max_num=14,
+    extra=MAX_GROUPS_PER_PLAN,
+    max_num=MAX_GROUPS_PER_PLAN,
     can_delete=False
 )
+"""Формсет для управления комплексами в плане."""

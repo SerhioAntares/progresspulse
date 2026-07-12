@@ -1,19 +1,102 @@
+"""Вьюхи для приложения workouts.
+
+Содержит все обработчики запросов:
+- Аутентификация и управление профилем
+- CRUD операции с планами тренировок
+- Управление группами и упражнениями
+- Логирование тренировок и календарь активности
+"""
+
 from django.shortcuts import render, redirect
 from workouts.forms import PlanForm, ExerciseFormSet, GroupFormSet
 from workouts.models import Plan, Group, Log, PlanStatus, LogStatus
 from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
-from django.http import Http404
 from django.http import HttpResponseBadRequest
-from datetime import date
 import calendar
 from django.core.paginator import Paginator
-from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL
+from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL, PLANS_PER_PAGE
 from django.contrib.auth.decorators import login_required
+from .forms import ProfileEditForm, RegistrationForm
+from django.urls import reverse
+
+def index(request):
+    """Отображает главную страницу."""
+    return render(request, 'index.html')
+
+def welcome(request):
+    """Отображает страницу с инструкцией для новых пользователей.
+
+    Если у пользователя уже есть планы, перенаправляет на список планов.
+    """
+
+    if request.user.plans.exists():
+        return redirect('plans')
+    return render(request, 'welcome_page.html')
+
+def register(request):
+    """Регистрирует нового пользователя.
+
+    GET:
+        Показывает незаполненную форму регистрации.
+
+    POST:
+        Проверяет форму, сохраняет пользователя и перенаправляет на страницу входа.
+
+    Возвращает:
+        GET: render: registration/register.html с контекстом {'form': form}
+        POST: redirect: login (при успехе)
+            render: registration/register.html с контекстом {'form': form} (при ошибке)
+    """
+
+    if request.method == 'POST':
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('login')
+    else:
+        form = RegistrationForm()
+    return render(request, 'registration/register.html', {'form': form})
+
+@login_required
+def profile_view(request):
+    """Отображает страницу профиля и позволяет изменить адрес электронной почты.
+
+    GET:
+        Показывает страницу профиля пользователя с заполненной формой адреса электронной почты.
+
+    POST:
+        Сохраняет новый адрес электронной почты.
+
+    Возвращает:
+        GET: render: registration/profile.html с контекстом {'form': form}
+        POST: redirect: profile
+    """
+
+    usr = request.user
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, instance=usr)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Изменения сохранены')
+            return redirect('profile')
+    else:
+        form = ProfileEditForm(instance=usr)
+    return render(request, 'registration/profile.html', {'form': form})
 
 @login_required
 def plan_list(request):
+    """Отображает страницу с планами пользователя.
+
+    Возвращает:
+        render: plan_list.html с контекстом {'plans': plans}
+
+    Примечание:
+        Планы сортируются в следующем порядке: активные, неактивные, завершённые,
+        и по алфавиту внутри каждой группы. Очерёдность определена приоритетом планов для пользователя.
+    """
+
     all_plans = list(request.user.plans.all())
     all_plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
@@ -25,9 +108,19 @@ def plan_list(request):
 
 @login_required
 def plans_top(request):
+    """Отображает страницу с топом всех публичных планов на сайте.
+
+    Возвращает:
+        render: plan_top.html с контекстом {'page_obj': page_obj}
+
+    Примечание:
+        Сортирует планы по количеству лайков, сначала планы с наибольшим количеством. 
+        Также делит планы на страницы.
+    """
+
     public_plans = Plan.objects.filter(is_public=True)
-    public_plans = sorted(public_plans, key = lambda x: x.total_likes(), reverse = True)
-    paginator = Paginator(public_plans, 10)
+    public_plans = sorted(public_plans, key=lambda x: x.total_likes(), reverse=True)
+    paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get('page'))
     for plan in page_obj:
         plan.likes_counter = plan.likes_counter(request.user)
@@ -36,47 +129,126 @@ def plans_top(request):
 
 @login_required
 def plan_create(request):
-    if request.method == 'POST': # Если запрос POST
-        form = PlanForm(request.POST) # Данные в форме записываем в переменную
-        if form.is_valid(): # Если форма заполнена верно
-            plan = form.save(commit=False)   # создаем объект, но не сохраняем в БД
-            plan.user = request.user # добавляем пользователя
-            plan.save() # теперь сохраняем
-            request.session['is_edit'] = False
-            return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
-    else: # Если запрос GET
-        form = PlanForm() # Показывам пустую форму
+    """Создаёт новый тренировочный план.
+
+    GET:
+        Показывает незаполненную форму.
+
+    POST:
+        Проверяет форму, добавляет к ней пользователя, сохраняет и перенаправляет на страницу создания комплексов.
+
+    Возвращает:
+        GET: render: plan_form.html с контекстом {'form': form, 'plan_id': None}
+        POST: redirect: group_form с параметром plan_id=plan.id
+
+    Примечание:
+        Устанавливает request.session['is_edit'] = False для отличия
+        создания нового плана от редактирования существующего при работе с комплексами.
+    """
     
-    return render(request, 'plan_form.html', {'form': form, 'plan_id': None}) # Рендер страницы plan_form
+    if request.method == 'POST':
+        form = PlanForm(request.POST)
+        if form.is_valid():
+            plan = form.save(commit=False)
+            plan.user = request.user
+            plan.save()
+            request.session['is_edit'] = False
+            return redirect('group_form', plan_id=plan.id)
+    else:
+        form = PlanForm()
+    
+    return render(request, 'plan_form.html', {'form': form, 'plan_id': None})
 
 @login_required
 def plan_edit(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Редактирует существующий план.
 
-    if plan.user != request.user: # Если пользователь попытался отредактировать не свой план
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    GET:
+        Показывает заполненную форму.
+
+    POST:
+        Проверяет форму, сохраняет и перенаправляет на страницу создания 
+        комплексов или на страницу плана, если передан save_and_exit.
+
+    Возвращает:
+        GET: render: plan_form.html с контекстом {'form': form, 'plan_id': plan_id}
+        POST: redirect: plan_detail с параметром plan_id=plan.id (если передан save_and_exit)
+            redirect: group_form с параметром plan_id=plan.id (если не передан save_and_exit)
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        Устанавливает request.session['is_edit'] = True для отличия
+        создания нового плана от редактирования существующего при работе с комплексами.
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
+
+    if plan.user != request.user:
         messages.error(request, 'План не является вашим')
         return redirect('plans')
 
-    if request.method == 'POST': # Если запрос POST
+    if request.method == 'POST':
         form = PlanForm(request.POST, instance=plan)
-        if form.is_valid(): # Если поля заполнены верно
-            plan = form.save() # Сохраняем, попутно заносим в переменную, чтобы потом перейти на корректный план
+        if form.is_valid():
+            plan = form.save()
 
             if request.POST.get('save_and_exit'):
                 return redirect('plan_detail', plan_id=plan.id)
             
             request.session['is_edit'] = True
-            return redirect('group_form', plan_id=plan.id) # Редирект на комплексы
-    else: # Если запрос GET
-        form = PlanForm(instance=plan) # Показываем форму с данными редактируемого плана
+            return redirect('group_form', plan_id=plan.id)
+    else:
+        form = PlanForm(instance=plan)
     
-    return render(request, 'plan_form.html', {'form': form, 'plan_id': plan_id}) # Рендер страницы plan_form
+    return render(request, 'plan_form.html', {'form': form, 'plan_id': plan_id})
 
 @login_required
 def group_form(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id, user=request.user) # Получаем план по id, если id некорректный, то ошибка 404
+    """Редактирует комплексы в новом или существующем плане.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    GET:
+        Показывает форму комплексов, которая относится к плану.
+        Если план новый, то комплексов нет, соответственно формы пустые. 
+        Если план ранее созданный, то формы заполненные.
+
+    POST:
+        Проверяет форму, сохраняет комплексы, удаляет убранные комплексы из БД,
+        и перенаправляет на страницу добавления упражнений в первый комплекс.
+        Если передан save_and_exit, то перенаправляет на страницу подробного просмотра плана.
+
+    Возвращает:
+        GET: render: group_form.html с контекстом {'formset': formset, 'plan_id': plan_id, 
+            'existing_count': plan.groups.count(), 'is_edit': is_edit, 'post_data': request.POST.dict()}
+        POST: render: group_form.html с параметрами {
+                'formset': formset,
+                'plan_id': plan_id,
+                'existing_count': plan.groups.count(),
+                'is_edit': is_edit,
+                'post_data': request.POST.dict()
+            } (если есть ошибки)
+            redirect: plan_detail с параметром plan_id=plan.id (если передан save_and_exit)
+            redirect: exercise_formс параметром group_id=first_group.id (если не передан save_and_exit)
+
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        Передаёт параметр request.session['is_edit'] дальше для отличия
+        создания нового плана от редактирования существующего при работе с упражнениями.
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id, user=request.user)
     formset = GroupFormSet(request.POST or None, instance=plan)
-    is_edit = request.session.pop('is_edit', False)  # удаляем после чтения
+    is_edit = request.session.pop('is_edit', False)
     request.session['is_edit'] = is_edit
     has_errors = False
     
@@ -103,28 +275,84 @@ def group_form(request, plan_id):
                 group.save()
                 saved_group_ids.append(group.id)
         
-        # Удаляем группы, которых нет в сохранённых
         for group in plan.groups.all():
             if group.id not in saved_group_ids:
                 group.delete()
         
-        # Редирект на упражнения для первой группы
         first_group = plan.groups.first()
         if request.POST.get('save_and_exit'):
             return redirect('plan_detail', plan_id=plan.id)
         return redirect('exercise_form', group_id=first_group.id)
     
-    return render(request, 'group_form.html', {'formset': formset, 'plan_id': plan_id, 'existing_count': plan.groups.count(), 'is_edit': is_edit, 'post_data': request.POST.dict()})
+    return render(request, 'group_form.html', {
+        'formset': formset, 
+        'plan_id': plan_id, 
+        'existing_count': plan.groups.count(), 
+        'is_edit': is_edit, 
+        'post_data': request.POST.dict()
+        })
 
 @login_required
 def exercise_form(request, group_id):
+    """Создаёт новые упражнения или редактирует ранее созданные.
+
+    Аргументы:
+        group_id (int): идентификатор комплекса
+
+    GET:
+        Показывает форму упражнений, которая относится к комплексу.
+        Если план новый, то упражнений нет, соответственно формы пустые. 
+        Если план ранее созданный, то формы заполненные.
+
+    POST:
+        Проверяет и сохраняет упражнения.
+        Удаляет упражнения, исключенные при редактировании.
+        Перенаправляет:
+            - На страницу плана, если передан save_and_exit
+            - На упражнения следующего комплекса, если есть
+            - На страницу плана, если это последний комплекс
+
+    Возвращает:
+        GET: render: exercise_form.html с контекстом {
+            'formset': formset,
+            'group': group,
+            'existing_count': existing_count,
+            'plan_progress': plan.progress,
+            'is_last': is_last,
+            'plan_id': plan_id,
+            'is_edit': is_edit,
+            'post_data': request.POST.dict()
+            })
+        POST: render: exercise_form.html с параметрами {
+                'formset': formset,
+                'group': group,
+                'existing_count': existing_count,
+                'plan_progress': plan.progress,
+                'is_last': is_last,
+                'plan_id': plan_id,
+                'is_edit': is_edit,
+                'post_data': request.POST.dict()
+                } (если есть ошибки)
+            redirect: plan_detail с параметром plan_id=plan.id (если передан save_and_exit)
+            redirect: exercise_form с параметром group_id=groups[current_index + 1].id (если комплекс не последний)
+            redirect: plan_detail с параметром plan_id=plan.id (если комплекс последний)
+
+
+    Исключения:
+        Http404: когда передан некорректный group_id
+
+    Примечание:
+        Передаёт параметр request.session['is_edit'] дальше для отличия
+        создания нового плана от редактирования существующего при работе с упражнениями.
+    """
+
     group = get_object_or_404(Group, id=group_id, plan__user=request.user)
     plan = group.plan
     plan_id = plan.id
     groups = list(plan.groups.all())
     current_index = groups.index(group)
     existing_count = group.exercises.count()
-    is_edit = request.session.get('is_edit', False)  # удаляем после чтения
+    is_edit = request.session.get('is_edit', False)
     has_errors = False
     is_last = (current_index == len(groups) - 1)
 
@@ -181,22 +409,45 @@ def exercise_form(request, group_id):
     })
 
 def plan_detail(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Показывает страницу подробного просмотра плана.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    Возвращает:
+        render: plan_detail.html с контекстом {
+        'plan': plan,
+        'groups': groups,
+        'weeks':weeks,
+        'likes_counter': plan.likes_counter(request.user),
+        'weekdays': WEEKDAYS_SHORT,
+        'amount_of_weeks': amount_of_weeks,
+        'is_owner': is_owner
+    })
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        Если пользователь не является владельцем плана и 
+        план не публичный, то перенаправляет на страницу планов.
+        В цикле собирает информацию о количестве выполнения 
+        упражнений для каждого дня плана, и передаёт её в шаблон.
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
     
-    # Доступ: свой план или публичный
     if plan.user != request.user and not plan.is_public:
         return redirect('plans')
     
-    # Все комплексы с упражнениями
     groups = plan.groups.prefetch_related('exercises')
-
     is_owner = plan.user == request.user
-
+    # Для активного плана пользователя используем реальный день старта, иначе - понедельник
     if plan.status() == PlanStatus.ACTIVE and is_owner:
         start_weekday = plan.start_date.weekday()
     else:
         start_weekday = 0
-
+    # 28 дней укладываются в 4 недели только если старт в понедельник
     if start_weekday == 0:
         amount_of_weeks = 4
     else:
@@ -207,13 +458,13 @@ def plan_detail(request, plan_id):
     for w in range(amount_of_weeks):
         week = {}
         for day in range(7):
-            day_number = day + 7 * w
+            day_number = day + 7 * w # Порядковый номер дня плана, используется для расчёта прогрессии
             day_data = plan.ex_for_day(day_number - start_weekday, day_number)
             for name, value in day_data.items():
                 if name not in week:
                     week[name] = []
                 if first_week and day < start_weekday or w == 4 and day >= start_weekday:
-                    week[name].append(None)
+                    week[name].append(None) # В дни первой недели до старта плана и в последней после дня старта упражнения не выполняются
                 else:
                     week[name].append(value)
         weeks.append(week)
@@ -230,7 +481,22 @@ def plan_detail(request, plan_id):
 
 @login_required
 def plan_activate(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Актвирует план.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    Возвращает:
+        redirect: plan_detail с контекстом plan_id=plan.id
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        Устанавливает дату старта плана на сегодняшнюю.
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
@@ -243,7 +509,26 @@ def plan_activate(request, plan_id):
 
 @login_required
 def plan_deactivate(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Деактивирует план.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    GET:
+        Показывает страницу подтверждения деактивации плана.
+
+    POST:
+        Устанавливает дату старта плана None и перенаправляет на страницу подробного просмотра плана.
+
+    Возвращает:
+        GET: render: plan_deactivate_confirm.html с контекстом {'plan': plan}
+        POST: redirect: plan_detail с параметром plan_id=plan.id
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
@@ -259,7 +544,24 @@ def plan_deactivate(request, plan_id):
 
 @login_required
 def copy_plan(request, plan_id):
-    original_plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Копирует план.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    Возвращает:
+        redirect: plan_detail с параметром plan_id=new_plan.id
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        Владельцем копии плана становится текущий пользователь.
+        В начало описания плана добавляет строчку о том, 
+        у какого пользователя скопирован.
+    """
+
+    original_plan = get_object_or_404(Plan, id=plan_id)
     if original_plan.is_public or original_plan.user == request.user:
         new_plan = Plan.objects.create(
             name = original_plan.name,
@@ -282,7 +584,6 @@ def copy_plan(request, plan_id):
                 sunday=original_group.sunday
             )
         
-        # Копируем упражнения в новый комплекс
             for original_exercise in original_group.exercises.all():
                 new_group.exercises.create(
                     name=original_exercise.name,
@@ -291,7 +592,6 @@ def copy_plan(request, plan_id):
                     progress=original_exercise.progress
                 )
 
-
         return redirect('plan_detail', plan_id = new_plan.id)
     else:
         messages.error(request, 'Копировать можно только публичные планы')
@@ -299,7 +599,27 @@ def copy_plan(request, plan_id):
 
 @login_required
 def plan_delete(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Удаляет план.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    GET:
+        Показывает страницу подтверждения удаления плана.
+
+    POST:
+        Удаляет план и перенаправляет на список планов.
+
+    Возвращает:
+        GET: render: plan_delete_confirm.html с контекстом {'plan': plan,}
+        POST: redirect: plans
+
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
@@ -313,18 +633,74 @@ def plan_delete(request, plan_id):
     return render(request, 'plan_delete_confirm.html', {'plan': plan,})
 
 @login_required
+def plan_publish(request, plan_id):
+    """Переключает публичность плана.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    POST:
+        Переключает публичность плана, перенаправляет 
+        пользователя на страницу подробного просмотра плана.
+
+    Возвращает:
+        redirect: plan_detail с параметром plan_id=plan.id
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+
+    Примечание:
+        GET запросы не обрабатываются.
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
+
+    if plan.user != request.user:
+        messages.error(request, 'План не является вашим')
+        return redirect('plans')
+
+    if request.method == 'POST':
+        plan.is_public = not plan.is_public
+        plan.save()
+        if plan.is_public:
+            messages.success(request, 'План опубликован')
+        else:
+            messages.success(request, 'План снят с публикации')
+        return redirect('plan_detail', plan_id = plan.id)
+
+@login_required
 def today_workout(request):
+    """Показывает страницу плана тренировки на сегодня.
+
+    Возвращает:
+        render: today_workout.html с контекстом {'ex_to_do': ex_to_do, 'has_log': has_log}
+    """
+
     ex_to_do = []
     for plan in request.user.plans.all():
         if plan.status() == PlanStatus.ACTIVE:
             for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days, date.today().weekday()).items():
-                if value != None:
+                if value is not None:
                     ex_to_do.append((ex[0], value))
     has_log = Log.objects.filter(user=request.user, date=date.today()).exists()
     return render(request, 'today_workout.html', {'ex_to_do': ex_to_do, 'has_log': has_log})
 
 @login_required
 def log_a_day(request):
+    """Создаёт или удаляет запись о тренирововчном дне.
+
+    POST:
+        Создаёт или удаляет запись об указанном тренировочном дне,
+        перенаправляет на страницу календаря.
+
+    Возвращает:
+        redirect: activity_calendar
+        redirect: activity_calendar_by_date/int(year)/int(month)
+
+    Исключения:
+        HttpResponseBadRequest: когда передана некорректная дата
+    """
+
     if request.method == 'POST':
         day = request.POST.get('day')
         year = request.POST.get('year')
@@ -332,9 +708,9 @@ def log_a_day(request):
         status = request.POST.get('status')
         if not year:
             year = date.today().year
-            link = '/activity_calendar'
+            link = reverse('activity_calendar')
         else:
-            link = '/activity_calendar/' + str(year) + '/' + str(month) + '/'
+            link = reverse('activity_calendar_by_date', kwargs={'year': int(year), 'month': int(month)})
         if not month:
             month = date.today().month
         if not day:
@@ -356,17 +732,47 @@ def log_a_day(request):
     return redirect(link)
 
 @login_required
-def log_delete(request, date = date.today()):
+def log_delete(request, date_str = None):
+    """Удаляет запись о тренировочном дне.
+
+    Аргументы:
+        date_str (date): дата
+
+    POST:
+        Удаляет запись о тренировочном дне и перенаправляет на today_workout.
+
+    Возвращает:
+        redirect: today_workout
+    """
+
+    if not date_str:
+        date_str = date.today()
     if request.method == 'POST':
-        Log.objects.filter(user = request.user, date = date).delete()
+        Log.objects.filter(user = request.user, date = date_str).delete()
         messages.success(request, 'Запись отменена')
     return redirect('today_workout')
 
 @login_required
 def activity_calendar(request, year=None, month=None):
+    """Показывает календарь активности.
+
+    Аргументы:
+        year (int, optional): год
+        month (int, optional): месяц
+
+    Возвращает:
+        render: activity_calendar.html с контекстом:
+            - Календарь с данными о тренировках (activity_calendar)
+            - Параметры текущего месяца для навигации (year, month, text_date, next, prev)
+            - Информация о выбранном дне (selected_day, selected_text_date, has_log)
+            
+    Исключения:
+        HttpResponseBadRequest: когда передана некорректная дата
+    """
+
     selected_day = request.GET.get('day')
     has_log = False
-    if year == month == None:
+    if year is None and month is None:
         year = date.today().year
         month = date.today().month
     
@@ -389,7 +795,7 @@ def activity_calendar(request, year=None, month=None):
         next_month = 1
     else:
         next_year = year
-    next = '/activity_calendar/' + str(next_year) + '/' + str(next_month)
+    next = reverse('activity_calendar_by_date', kwargs={'year': int(next_year), 'month': int(next_month)})
 
     prev_month = month - 1
     if prev_month < 1:
@@ -397,7 +803,7 @@ def activity_calendar(request, year=None, month=None):
         prev_month = 12
     else:
         prev_year = year
-    prev = '/activity_calendar/' + str(prev_year) + '/' + str(prev_month)
+    prev = reverse('activity_calendar_by_date', kwargs={'year': int(prev_year), 'month': int(prev_month)})
 
     blank = calendar.monthcalendar(year, month)
     activity_calendar = []
@@ -427,7 +833,19 @@ def activity_calendar(request, year=None, month=None):
 
 @login_required
 def like_plan(request, plan_id):
-    plan = get_object_or_404(Plan, id=plan_id) # Получаем план по id, если id некорректный, то ошибка 404
+    """Ставит или убирает лайк плану.
+
+    Аргументы:
+        plan_id (int): идентификатор плана
+
+    Возвращает:
+        redirect: plan_detail с контекстом plan_id = plan_id
+
+    Исключения:
+        Http404: когда передан некорректный plan_id
+    """
+
+    plan = get_object_or_404(Plan, id=plan_id)
     if request.user.is_authenticated:
         if plan.is_user_liked(request.user):
             plan.liked_users.remove(request.user)
