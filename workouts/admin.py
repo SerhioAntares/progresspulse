@@ -1,3 +1,10 @@
+"""
+Настройки административной панели Django для приложения workouts.
+
+Регистрирует модели Plan, Group, Exercise, Log с кастомными настройками
+отображения и поиска для удобного управления данными.
+"""
+
 from django.contrib import admin
 from .models import Plan, Group, Exercise, Log
 
