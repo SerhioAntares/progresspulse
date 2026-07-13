@@ -31,6 +31,7 @@
 
 ## 🏗️ Архитектура
 
+```
 ProgressPulse/
 ├── progresspulse/               # Настройки проекта
 │   ├── __init__.py
@@ -48,28 +49,28 @@ ProgressPulse/
 │   ├── constants.py             # Константы и вспомогательные функции
 │   ├── forms.py                 # Формы для работы с данными
 │   ├── models.py                # Модели (Plan, Group, Exercise, Log)
-│   ├── tests.py                 # Тесты приложения
+│   ├── tests/                   # Тесты приложения
 │   ├── validators.py            # Пользовательские валидаторы
 │   └── views.py                 # Представления
 │
 ├── templates/                   # Общие HTML-шаблоны
-├── static/                      # Общие статические файлы (CSS, JS, изображения)
+├── static/                      # Общие статические файлы
 │   ├── css/
 │   ├── js/
 │   └── images/
 │
 ├── staticfiles/                 # Собранная статика (для продакшна)
-├── venv/                        # Виртуальное окружение (не пушится в Git)
+├── logs/                        # Логи приложения
 │
-├── .env                         # Переменные окружения (не пушится в Git)
+├── .env                         # Переменные окружения (не пушится)
 ├── .env.example                 # Шаблон переменных окружения
 ├── .gitignore                   # Список игнорируемых файлов
-├── db.sqlite3                   # База данных SQLite (для разработки)
 ├── manage.py                    # Django-скрипт управления
 ├── Procfile                     # Конфигурация для деплоя (PythonAnywhere)
 ├── requirements.txt             # Зависимости проекта
+├── LICENSE                      # Лицензия MIT
 └── README.md                    # Документация проекта
-
+```
 ## 🐳 Установка и запуск
 
 ### Требования
@@ -109,9 +110,9 @@ python manage.py test
 
 ## 👥 Контакты
 
-Автор: Антаков Сергей Алексеевич
-📧 Email: saantakov@yandex.ru  
-💬 Telegram: @sergei_antares
+👤 **Автор:** Антаков Сергей Алексеевич  
+📧 **Email:** [saantakov@yandex.ru](mailto:saantakov@yandex.ru)  
+💬 **Telegram:** [@sergei_antares](https://t.me/sergei_antares)
 
 ## 📄 Лицензия
 
