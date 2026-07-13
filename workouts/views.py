@@ -56,7 +56,6 @@ def register(request):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             form.save()
-            logger.info(f"Зарегистрирован новый пользователь: {username} (email: {email})")
             return redirect('login')
     else:
         form = RegistrationForm()
