@@ -7,6 +7,7 @@
 import os
 from pathlib import Path
 from decouple import config
+from logging.handlers import RotatingFileHandler
 
 # ============================================
 # ОСНОВНЫЕ НАСТРОЙКИ ПРОЕКТА
@@ -159,3 +160,50 @@ LOGIN_REDIRECT_URL = 'welcome'
 
 # После выхода — на главную
 LOGOUT_REDIRECT_URL = 'home'
+
+# ============================================
+# ЛОГИРОВАНИЕ
+# ============================================
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '{levelname} {asctime} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'file': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs/django.log'),
+            'encoding': 'utf-8',
+            'maxBytes': 5 * 1024 * 1024,  # 5 MB
+            'backupCount': 3,
+            'formatter': 'verbose',
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['file', 'console'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'workouts': {
+            'handlers': ['file', 'console'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+    },
+}

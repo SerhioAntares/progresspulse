@@ -20,6 +20,8 @@ from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL, PLANS_PER_PAG
 from django.contrib.auth.decorators import login_required
 from .forms import ProfileEditForm, RegistrationForm
 from django.urls import reverse
+import logging
+logger = logging.getLogger('workouts')
 
 def index(request):
     """Отображает главную страницу."""
@@ -54,6 +56,7 @@ def register(request):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             form.save()
+            logger.info(f"Зарегистрирован новый пользователь: {username} (email: {email})")
             return redirect('login')
     else:
         form = RegistrationForm()
@@ -153,6 +156,7 @@ def plan_create(request):
             plan.user = request.user
             plan.save()
             request.session['is_edit'] = False
+            logger.info(f"Пользователь {request.user} создал план {plan.id}")
             return redirect('group_form', plan_id=plan.id)
     else:
         form = PlanForm()
@@ -190,12 +194,14 @@ def plan_edit(request, plan_id):
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
+        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
         return redirect('plans')
 
     if request.method == 'POST':
         form = PlanForm(request.POST, instance=plan)
         if form.is_valid():
             plan = form.save()
+            logger.info(f"Пользователь {request.user} обновил план '{plan.name}' (ID: {plan.id})")
 
             if request.POST.get('save_and_exit'):
                 return redirect('plan_detail', plan_id=plan.id)
@@ -438,6 +444,7 @@ def plan_detail(request, plan_id):
     plan = get_object_or_404(Plan, id=plan_id)
     
     if plan.user != request.user and not plan.is_public:
+        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
         return redirect('plans')
     
     groups = plan.groups.prefetch_related('exercises')
@@ -505,6 +512,7 @@ def plan_activate(request, plan_id):
     plan.start_date = date.today()
     plan.save()
     messages.success(request, 'План активирован')
+    logger.info(f"Пользователь {request.user} активировал план '{plan.name}' (ID: {plan.id})")
     return redirect('plan_detail', plan_id=plan.id)
 
 @login_required
@@ -538,6 +546,7 @@ def plan_deactivate(request, plan_id):
         plan.start_date = None
         plan.save()
         messages.success(request, 'План деактивирован')
+        logger.info(f"Пользователь {request.user} деактивировал план '{plan.name}' (ID: {plan.id})")
         return redirect('plan_detail', plan_id=plan.id)
     
     return render(request, 'plan_deactivate_confirm.html', {'plan': plan,})
@@ -623,11 +632,13 @@ def plan_delete(request, plan_id):
 
     if plan.user != request.user:
         messages.error(request, 'План не является вашим')
+        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
         return redirect('plans')
 
     if request.method == 'POST':
         plan.delete()
         messages.success(request, 'План удалён')
+        logger.warning(f"Пользователь {request.user} удалил план '{plan.name}'")
         return redirect('plans')
 
     return render(request, 'plan_delete_confirm.html', {'plan': plan,})
@@ -664,8 +675,10 @@ def plan_publish(request, plan_id):
         plan.save()
         if plan.is_public:
             messages.success(request, 'План опубликован')
+            logger.info(f"Пользователь {request.user} опубликовал план '{plan.name}' (ID: {plan.id})")
         else:
             messages.success(request, 'План снят с публикации')
+            logger.info(f"Пользователь {request.user} снял с публикации план '{plan.name}' (ID: {plan.id})")
         return redirect('plan_detail', plan_id = plan.id)
 
 @login_required
