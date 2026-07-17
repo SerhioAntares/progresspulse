@@ -1,0 +1,25 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# База данных
+db.sqlite3
+
+# Секреты
+.env
+*.log
+logs/
+
+# Системные файлы
+.DS_Store
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# Временные файлы
+data*.json
