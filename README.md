@@ -77,8 +77,42 @@ ProgressPulse/
 ### Требования
 - Python 3.12+
 - PostgreSQL 18+ (или SQLite для разработки)
+- Docker (опционально)
 
-### Локальный запуск
+### Через Docker (рекомендуется)
+
+1. **Убедитесь, что Docker установлен** на вашем компьютере
+
+2. **Клонируйте репозиторий**
+   ```bash
+   git clone https://github.com/SerhioAntares/progresspulse.git
+   cd progresspulse
+   ```
+
+3. **Настройте переменные окружения**
+   ```bash
+   cp .env.example .env
+   ```
+   Отредактируйте `.env`, указав свои настройки.
+
+4. **Соберите и запустите контейнеры**
+   ```bash
+   docker-compose up -d
+   ```
+
+5. **Примените миграции**
+   ```bash
+   docker-compose exec web python manage.py migrate
+   ```
+
+6. **Создайте суперпользователя**
+   ```bash
+   docker-compose exec web python manage.py createsuperuser
+   ```
+
+После этого проект будет доступен по адресу: `http://localhost:8000`
+
+### Локальный запуск (без Docker)
 
 1. **Клонируйте репозиторий**
    ```bash
@@ -152,6 +186,7 @@ python manage.py test
 ✅ Тесты написаны (37 тестов)  
 ✅ Логирование настроено  
 ✅ Документация API настроена (Swagger)  
+✅ Проект контейнеризирован (Docker)  
 
 **Деплой:** планируется на VPS (`progresspulse.ru`)  
 **CI/CD:** планируется через GitHub Actions
