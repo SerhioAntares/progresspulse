@@ -108,7 +108,6 @@ def plan_list(request):
     
     return render(request, 'plan_list.html', {'plans': plans})
 
-@login_required
 def plans_top(request):
     """Отображает страницу с топом всех публичных планов на сайте.
 
