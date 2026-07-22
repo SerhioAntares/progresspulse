@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from workouts.models import Plan, Group, Exercise, Log
 from django.contrib.messages import get_messages
+from datetime import date
 
 
 class PlanCreateViewTest(TestCase):
