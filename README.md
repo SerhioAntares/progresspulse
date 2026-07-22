@@ -187,8 +187,7 @@ python manage.py test
 ✅ Логирование настроено  
 ✅ Документация API настроена (Swagger)  
 ✅ Проект контейнеризирован (Docker)  
-
-**Деплой:** планируется на VPS (`progresspulse.ru`)  
+✅ Проект задеплоен на VPS (`progresspulse.ru`)  
 **CI/CD:** планируется через GitHub Actions
 
 ## 👥 Контакты
