@@ -23,6 +23,15 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DEBUG: False
+          ALLOWED_HOSTS: localhost
+          DB_NAME: progresspulse
+          DB_USER: progresspulse_user
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: localhost
+          DB_PORT: 5432
         run: |
           python manage.py test
 
