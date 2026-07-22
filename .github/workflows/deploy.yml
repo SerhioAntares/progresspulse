@@ -60,9 +60,12 @@ jobs:
           password: ${{ secrets.SERVER_PASSWORD }}
           port: 22
           script: |
-            cd /root/progresspulse
-            git pull origin main
-            docker rm -f progresspulse_web || true
+            apt update
+            apt install docker-compose-v2 -y
+            cd /root
+            rm -rf progresspulse
+            git clone https://${{ secrets.GIT_TOKEN }}@github.com/SerhioAntares/progresspulse.git
+            cd progresspulse
             docker compose build
             docker compose up -d
             docker compose exec -T web python manage.py migrate
