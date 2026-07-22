@@ -33,6 +33,7 @@ jobs:
           DB_HOST: localhost
           DB_PORT: 5432
         run: |
+          mkdir -p logs
           python manage.py test
 
       - name: Deploy to VPS
