@@ -42,6 +42,7 @@ jobs:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           DEBUG: False
           ALLOWED_HOSTS: localhost
+          CSRF_TRUSTED_ORIGINS: https://localhost
           DB_NAME: progresspulse
           DB_USER: progresspulse_user
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
