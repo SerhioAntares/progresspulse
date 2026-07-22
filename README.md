@@ -11,7 +11,7 @@
 ### Бэкенд
 - Python 3.12
 - Django 6.0.3
-- PostgreSQL 16
+- PostgreSQL 18
 - Gunicorn
 
 ### Инструменты
@@ -76,9 +76,7 @@ ProgressPulse/
 
 ### Требования
 - Python 3.12+
-- PostgreSQL 16+ (или SQLite для разработки)
-
-### Локальный запуск
+- PostgreSQL 18+ (или SQLite для разработки)
 
 ### Локальный запуск
 
@@ -89,11 +87,17 @@ ProgressPulse/
    ```
 
 2. **Создайте и активируйте виртуальное окружение**
+
+   **Linux / Mac:**
    ```bash
    python -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   # или
-   venv\Scripts\activate     # Windows
+   source venv/bin/activate
+   ```
+
+   **Windows:**
+   ```bash
+   python -m venv venv
+   venv\Scripts\activate
    ```
 
 3. **Установите зависимости**
@@ -131,9 +135,6 @@ ProgressPulse/
 ```bash
 # Запустить все тесты
 python manage.py test
-
-# Запустить тесты конкретного приложения
-python manage.py test workouts
 ```
 
 ## 📖 API Документация
@@ -152,10 +153,9 @@ python manage.py test workouts
 ✅ Тесты написаны (37 тестов)  
 ✅ Логирование настроено  
 ✅ Документация API настроена (Swagger)  
-🔄 Планируется:  
-   - Контейнеризация через Docker  
-   - Деплой на VPS  
-   - Настройка CI/CD
+
+**Деплой:** планируется на VPS (`progresspulse.ru`)  
+**CI/CD:** планируется через GitHub Actions
 
 ## 👥 Контакты
 
