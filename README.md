@@ -60,12 +60,20 @@ ProgressPulse/
 │   ├── js/
 │   └── images/
 │
+├── .github/                     # CI/CD настройки
+│   └── workflows/
+│       └── deploy.yml           # GitHub Actions workflow
+│
 ├── staticfiles/                 # Собранная статика (для продакшна)
 ├── logs/                        # Логи приложения
 │
+├── .dockerignore                # Исключения для Docker
 ├── .env                         # Переменные окружения (не пушится)
 ├── .env.example                 # Шаблон переменных окружения
 ├── .gitignore                   # Список игнорируемых файлов
+├── Dockerfile                   # Инструкция по сборке образа
+├── docker-compose.yml           # Оркестрация контейнеров
+├── entrypoint.sh                # Точка входа в контейнер
 ├── manage.py                    # Django-скрипт управления
 ├── Procfile                     # Конфигурация для деплоя (PythonAnywhere)
 ├── requirements.txt             # Зависимости проекта
