@@ -196,9 +196,46 @@ ProgressPulse/
    docker-compose up -d
    ```
 
-5. **Настройте Nginx и SSL** (опционально, но рекомендуется)
-   - Настройте Nginx для проксирования запросов на порт 8000
-   - Установите SSL-сертификат через Let's Encrypt
+5. **Настройте Nginx для проксирования запросов на порт 8000**
+   
+   **Пример конфигурационного Nginx: (/etc/nginx/sites-available/progresspulse)**
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name your_domain.ru www.your_domain.ru;
+
+       ssl_certificate /etc/letsencrypt/live/your_domain.ru/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/your_domain.ru/privkey.pem;
+
+       location /static/ {
+           alias /root/progresspulse/staticfiles/;
+           expires 30d;
+       }
+
+       location /media/ {
+           alias /root/progresspulse/media/;
+       }
+
+       location / {
+           proxy_pass http://127.0.0.1:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+
+   server {
+       listen 80;
+       server_name your_domain.ru www.your_domain.ru;
+       return 301 https://$server_name$request_uri;
+   }
+   ```
+
+6. **Установите SSL-сертификат через Let's Encrypt**
+   ```bash
+   certbot --nginx -d your_domain.ru -d www.your_domain.ru
+   ```
 
 После этого проект будет доступен по вашему домену.
 
@@ -259,7 +296,7 @@ python manage.py test
 ✅ Документация API настроена (Swagger)  
 ✅ Проект контейнеризирован (Docker)  
 ✅ Проект задеплоен на VPS (`progresspulse.ru`)  
-**CI/CD:** планируется через GitHub Actions
+✅ CI/CD настроен через GitHub Actions
 
 ## 👥 Контакты
 
