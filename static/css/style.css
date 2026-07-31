@@ -299,7 +299,7 @@ h4 {
     text-align: center;
 }
 
-.btn, .btn:hover{
+.btn, .btn:hover {
     background: #343a40;
     color: white;
     text-decoration: none;
@@ -307,12 +307,13 @@ h4 {
     border-radius: 5px;
     border: none;
     cursor: pointer;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     margin: 0 auto 20px auto;
     min-height: 60px;
 }
-
 .btn:disabled {
     background: #1a1a1a;
     border: 1px solid #797979;

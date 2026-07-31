@@ -93,7 +93,7 @@
             {% else %}
                 <a href="{% url 'plan_deactivate' plan.id %}" class="btn">Деактивировать</a>
             {% endif %}
-            <form method="post" action="{% url 'plan_publish' plan.id %}" style="width: 100%">
+            <form method="post" action="{% url 'plan_publish' plan.id %}" style="width: 105%">
                 {% csrf_token %}
                 <button type="submit" class="btn">
                     {% if plan.is_public %}Снять с публикации{% else %}Опубликовать{% endif %}
