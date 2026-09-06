@@ -11,20 +11,20 @@ from datetime import date
 class PlanCreateViewTest(TestCase):
     """Тесты для создания плана."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_plan_create_get(self):
+    def test_plan_create_get(self) -> None:
         """Проверяет, что GET запрос возвращает форму создания плана."""
         response = self.client.get(reverse('plan_create'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'plan_form.html')
 
-    def test_plan_create_post(self):
+    def test_plan_create_post(self) -> None:
         """Проверяет, что POST запрос создает план."""
         data = {
             'name': 'Test Plan',
@@ -36,7 +36,7 @@ class PlanCreateViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/groups/', response.url)
 
-    def test_plan_create_unauthenticated(self):
+    def test_plan_create_unauthenticated(self) -> None:
         """Проверяет, что неавторизованный пользователь перенаправляется на логин."""
         self.client.logout()
         response = self.client.get(reverse('plan_create'))
@@ -45,7 +45,7 @@ class PlanCreateViewTest(TestCase):
 class PlanEditViewTest(TestCase):
     """Тесты для редактирования плана."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -63,13 +63,13 @@ class PlanEditViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_plan_edit_get(self):
+    def test_plan_edit_get(self) -> None:
         """Проверяет, что GET запрос возвращает форму редактирования."""
         response = self.client.get(reverse('plan_edit', kwargs={'plan_id': self.plan.id}))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'plan_form.html')
 
-    def test_plan_edit_post(self):
+    def test_plan_edit_post(self) -> None:
         """Проверяет, что POST запрос обновляет план."""
         data = {
             'name': 'Updated Plan',
@@ -87,7 +87,7 @@ class PlanEditViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/groups/', response.url)
 
-    def test_plan_edit_other_user(self):
+    def test_plan_edit_other_user(self) -> None:
         """Проверяет, что другой пользователь не может редактировать план."""
         self.client.logout()
         self.client.login(username='otheruser', password='testpass456')
@@ -103,7 +103,7 @@ class PlanEditViewTest(TestCase):
 class PlanListViewTest(TestCase):
     """Тесты для списка планов."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -121,13 +121,13 @@ class PlanListViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_plan_list_get(self):
+    def test_plan_list_get(self) -> None:
         """Проверяет, что страница планов доступна."""
         response = self.client.get(reverse('plans'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'plan_list.html')
 
-    def test_plan_list_sorting(self):
+    def test_plan_list_sorting(self) -> None:
         """Проверяет, что планы сортируются правильно."""
         response = self.client.get(reverse('plans'))
         plan_list = response.context['plans']
@@ -137,7 +137,7 @@ class PlanListViewTest(TestCase):
 class PlanDetailViewTest(TestCase):
     """Тесты для детального просмотра плана."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -155,13 +155,13 @@ class PlanDetailViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_plan_detail_get(self):
+    def test_plan_detail_get(self) -> None:
         """Проверяет, что страница деталей плана доступна."""
         response = self.client.get(reverse('plan_detail', kwargs={'plan_id': self.plan.id}))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'plan_detail.html')
 
-    def test_plan_detail_private_other_user(self):
+    def test_plan_detail_private_other_user(self) -> None:
         """Проверяет, что другой пользователь не видит приватный план."""
         self.client.logout()
         self.client.login(username='otheruser', password='testpass456')
@@ -174,7 +174,7 @@ class PlanDetailViewTest(TestCase):
 class CopyPlanViewTest(TestCase):
     """Тесты для копирования плана."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -192,7 +192,7 @@ class CopyPlanViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_copy_plan(self):
+    def test_copy_plan(self) -> None:
         """Проверяет, что публичный план копируется."""
         response = self.client.post(reverse('copy_plan', kwargs={'plan_id': self.plan.id}))
 
@@ -201,7 +201,7 @@ class CopyPlanViewTest(TestCase):
         copied_plan = Plan.objects.exclude(id=self.plan.id).first()
         self.assertEqual(copied_plan.user, self.user)
 
-    def test_copy_plan_private(self):
+    def test_copy_plan_private(self) -> None:
         """Проверяет, что приватный план нельзя скопировать."""
         self.plan.is_public = False
         self.plan.save()
@@ -216,7 +216,7 @@ class CopyPlanViewTest(TestCase):
 class TodayWorkoutViewTest(TestCase):
     """Тесты для страницы тренировки на сегодня."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -247,13 +247,13 @@ class TodayWorkoutViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_today_workout_get(self):
+    def test_today_workout_get(self) -> None:
         """Проверяет, что страница today_workout доступна."""
 
         response = self.client.get(reverse('today_workout'))
         self.assertEqual(response.status_code, 200)
 
-    def test_today_workout_has_exercises(self):
+    def test_today_workout_has_exercises(self) -> None:
         """Проверяет, что на странице отображаются упражнения для понедельника."""
 
         response = self.client.get(reverse('today_workout'))
@@ -262,14 +262,14 @@ class TodayWorkoutViewTest(TestCase):
 class LogADayViewTest(TestCase):
     """Тесты для логирования дня."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_log_a_day_post(self):
+    def test_log_a_day_post(self) -> None:
         """Проверяет, что POST запрос создает запись."""
         data = {
             'day': 1,
@@ -282,7 +282,7 @@ class LogADayViewTest(TestCase):
 
         self.assertEqual(Log.objects.count(), 1)
 
-    def test_log_a_day_delete(self):
+    def test_log_a_day_delete(self) -> None:
         """Проверяет, что запись удаляется при статусе 'delete'."""
         Log.objects.create(
             user=self.user,
@@ -304,7 +304,7 @@ class LogADayViewTest(TestCase):
 class ActivityCalendarViewTest(TestCase):
     """Тесты для календаря активности."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -316,13 +316,13 @@ class ActivityCalendarViewTest(TestCase):
         )
         self.client.login(username='testuser', password='testpass123')
 
-    def test_activity_calendar_get(self):
+    def test_activity_calendar_get(self) -> None:
         """Проверяет, что календарь доступен."""
 
         response = self.client.get(reverse('activity_calendar'))
         self.assertEqual(response.status_code, 200)
 
-    def test_activity_calendar_with_date(self):
+    def test_activity_calendar_with_date(self) -> None:
         """Проверяет, что календарь с датой работает."""
 
         response = self.client.get(reverse('activity_calendar_by_date', kwargs={'year': 2024, 'month': 1}))

@@ -8,6 +8,7 @@
 
 from django.db import models
 from datetime import date
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from enum import Enum
@@ -69,10 +70,10 @@ class Plan(models.Model):
     liked_users = models.ManyToManyField('auth.User', blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
     
-    def total_exercises(self):
+    def total_exercises(self) -> int:
         """Возвращает количество упражнений в плане.
 
         Подсчитывает количество упражнений во всех комплексах данного плана.
@@ -87,7 +88,7 @@ class Plan(models.Model):
             total += group.exercises.count()
         return total
     
-    def status(self):
+    def status(self) -> PlanStatus:
         """Возвращает статус плана (PlanStatus).
 
         Определяет статус плана на основе даты старта плана.
@@ -109,7 +110,7 @@ class Plan(models.Model):
         else:
             return PlanStatus.COMPLETED
         
-    def ex_for_day(self, day, day_of_week=0):
+    def ex_for_day(self, day: int, day_of_week: int = 0) -> dict:
         """Возвращает упражнения для конкретного дня.
 
         На основе порядкого номера дня в плане и дня недели
@@ -145,7 +146,7 @@ class Plan(models.Model):
                     result[ex.name, ex.id] = str(ex.quantity(day)) + unit
         return result
     
-    def total_likes(self):
+    def total_likes(self) -> int:
         """Возвращает общее количество лайков.
 
         Возвращает:
@@ -154,7 +155,7 @@ class Plan(models.Model):
 
         return self.liked_users.count()
     
-    def is_user_liked(self, user):
+    def is_user_liked(self, user: User) -> bool:
         """Проверяет, поставил ли пользователь лайк.
 
         Аргументы:
@@ -166,7 +167,7 @@ class Plan(models.Model):
 
         return self.liked_users.filter(id=user.id).exists()
     
-    def likes_counter(self, user):
+    def likes_counter(self, user: User) -> str:
         """Возвращает строку со счётчиком лайков.
 
         Вспомогательный метод для шаблонов, который 
@@ -187,7 +188,7 @@ class Plan(models.Model):
             likes_counter = '♡ '
         return likes_counter + str(self.total_likes())
     
-    def short_description(self, max_chars=100, max_lines=5):
+    def short_description(self, max_chars: int = 100, max_lines: int = 5) -> str:
         """Возвращает обрезанное описание.
 
         Возвращает описание плана, обрезанное по количеству строк и символов.
@@ -257,10 +258,10 @@ class Group(models.Model):
     saturday = models.BooleanField(default=False, verbose_name='Сб')
     sunday = models.BooleanField(default=False, verbose_name='Вс')
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
     
-    def clean(self):
+    def clean(self) -> None:
         """Проверяет отмечен ли хотя бы один день.
 
         Исключения:
@@ -270,7 +271,7 @@ class Group(models.Model):
         if not any([self.monday, self.tuesday, self.wednesday, self.thursday, self.friday, self.saturday, self.sunday]):
             raise ValidationError('Выберите хотя бы один день недели')
         
-    def name_and_days(self):
+    def name_and_days(self) -> str:
         """Возвращает имя комплекса и дни выполнения.
 
         Метод выводит название комплекса и сокращённые
@@ -341,10 +342,10 @@ class Exercise(models.Model):
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='exercises', verbose_name='Комплекс')
     progress = models.IntegerField(verbose_name='Процент увеличения нагрузки', validators=[MinValueValidator(0), MaxValueValidator(100)])
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
     
-    def get_unit(self):
+    def get_unit(self) -> str:
         """Возвращает базовое значение и меру измерения упражнения в правильном склонении.
 
         Возвращает:
@@ -387,7 +388,7 @@ class Exercise(models.Model):
             if unit == ExerciseUnit.MINS.value:
                 return f'{num} Минут'
             
-    def quantity(self, day):
+    def quantity(self, day: int) -> int:
         """Возвращает количество выполнения упражнения в определённый день плана.
 
         Подробное описание логики (если нужно).
@@ -449,5 +450,5 @@ class Log(models.Model):
         max_length=7, 
         choices=STATUS_CHOICES)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.date} - {self.status}"

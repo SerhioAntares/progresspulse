@@ -19,7 +19,7 @@ from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
 
 class UniqueEmailMixin:
     """Миксин для проверки уникальности email."""
-    def clean_email(self):
+    def clean_email(self) -> str:
         email = self.cleaned_data.get('email')
         if not email:
             return email

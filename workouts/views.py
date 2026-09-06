@@ -13,7 +13,7 @@ from workouts.models import Plan, Group, Log, PlanStatus, LogStatus
 from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, HttpResponse
 import calendar
 from django.core.paginator import Paginator
 from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL, PLANS_PER_PAGE
@@ -23,11 +23,11 @@ from django.urls import reverse
 import logging
 logger = logging.getLogger('workouts')
 
-def index(request):
+def index(request) -> HttpResponse:
     """Отображает главную страницу."""
     return render(request, 'index.html')
 
-def welcome(request):
+def welcome(request) -> HttpResponse:
     """Отображает страницу с инструкцией для новых пользователей.
 
     Если у пользователя уже есть планы, перенаправляет на список планов.
@@ -37,7 +37,7 @@ def welcome(request):
         return redirect('plans')
     return render(request, 'welcome_page.html')
 
-def register(request):
+def register(request) -> HttpResponse:
     """Регистрирует нового пользователя.
 
     GET:
@@ -62,7 +62,7 @@ def register(request):
     return render(request, 'registration/register.html', {'form': form})
 
 @login_required
-def profile_view(request):
+def profile_view(request) -> HttpResponse:
     """Отображает страницу профиля и позволяет изменить адрес электронной почты.
 
     GET:
@@ -88,7 +88,7 @@ def profile_view(request):
     return render(request, 'registration/profile.html', {'form': form})
 
 @login_required
-def plan_list(request):
+def plan_list(request) -> HttpResponse:
     """Отображает страницу с планами пользователя.
 
     Возвращает:
@@ -108,7 +108,7 @@ def plan_list(request):
     
     return render(request, 'plan_list.html', {'plans': plans})
 
-def plans_top(request):
+def plans_top(request) -> HttpResponse:
     """Отображает страницу с топом всех публичных планов на сайте.
 
     Возвращает:
@@ -129,7 +129,7 @@ def plans_top(request):
     return render(request, 'plan_top.html', {'page_obj': page_obj})
 
 @login_required
-def plan_create(request):
+def plan_create(request) -> HttpResponse:
     """Создаёт новый тренировочный план.
 
     GET:
@@ -162,7 +162,7 @@ def plan_create(request):
     return render(request, 'plan_form.html', {'form': form, 'plan_id': None})
 
 @login_required
-def plan_edit(request, plan_id):
+def plan_edit(request, plan_id: int) -> HttpResponse:
     """Редактирует существующий план.
 
     Аргументы:
@@ -212,7 +212,7 @@ def plan_edit(request, plan_id):
     return render(request, 'plan_form.html', {'form': form, 'plan_id': plan_id})
 
 @login_required
-def group_form(request, plan_id):
+def group_form(request, plan_id: int) -> HttpResponse:
     """Редактирует комплексы в новом или существующем плане.
 
     Аргументы:
@@ -297,7 +297,7 @@ def group_form(request, plan_id):
         })
 
 @login_required
-def exercise_form(request, group_id):
+def exercise_form(request, group_id: int) -> HttpResponse:
     """Создаёт новые упражнения или редактирует ранее созданные.
 
     Аргументы:
@@ -412,7 +412,7 @@ def exercise_form(request, group_id):
         'post_data': request.POST.dict()
     })
 
-def plan_detail(request, plan_id):
+def plan_detail(request, plan_id: int) -> HttpResponse:
     """Показывает страницу подробного просмотра плана.
 
     Аргументы:
@@ -485,7 +485,7 @@ def plan_detail(request, plan_id):
     })
 
 @login_required
-def plan_activate(request, plan_id):
+def plan_activate(request, plan_id: int) -> HttpResponse:
     """Актвирует план.
 
     Аргументы:
@@ -514,7 +514,7 @@ def plan_activate(request, plan_id):
     return redirect('plan_detail', plan_id=plan.id)
 
 @login_required
-def plan_deactivate(request, plan_id):
+def plan_deactivate(request, plan_id: int) -> HttpResponse:
     """Деактивирует план.
 
     Аргументы:
@@ -550,7 +550,7 @@ def plan_deactivate(request, plan_id):
     return render(request, 'plan_deactivate_confirm.html', {'plan': plan,})
 
 @login_required
-def copy_plan(request, plan_id):
+def copy_plan(request, plan_id: int) -> HttpResponse:
     """Копирует план.
 
     Аргументы:
@@ -605,7 +605,7 @@ def copy_plan(request, plan_id):
         return redirect('home')
 
 @login_required
-def plan_delete(request, plan_id):
+def plan_delete(request, plan_id: int) -> HttpResponse:
     """Удаляет план.
 
     Аргументы:
@@ -642,7 +642,7 @@ def plan_delete(request, plan_id):
     return render(request, 'plan_delete_confirm.html', {'plan': plan,})
 
 @login_required
-def plan_publish(request, plan_id):
+def plan_publish(request, plan_id: int) -> HttpResponse:
     """Переключает публичность плана.
 
     Аргументы:
@@ -680,7 +680,7 @@ def plan_publish(request, plan_id):
         return redirect('plan_detail', plan_id = plan.id)
 
 @login_required
-def today_workout(request):
+def today_workout(request) -> HttpResponse:
     """Показывает страницу плана тренировки на сегодня.
 
     Возвращает:
@@ -697,7 +697,7 @@ def today_workout(request):
     return render(request, 'today_workout.html', {'ex_to_do': ex_to_do, 'has_log': has_log})
 
 @login_required
-def log_a_day(request):
+def log_a_day(request) -> HttpResponse:
     """Создаёт или удаляет запись о тренирововчном дне.
 
     POST:
@@ -743,7 +743,7 @@ def log_a_day(request):
     return redirect(link)
 
 @login_required
-def log_delete(request, date_str = None):
+def log_delete(request, date_str: date | None = None) -> HttpResponse:
     """Удаляет запись о тренировочном дне.
 
     Аргументы:
@@ -764,7 +764,7 @@ def log_delete(request, date_str = None):
     return redirect('today_workout')
 
 @login_required
-def activity_calendar(request, year=None, month=None):
+def activity_calendar(request, year: int | None = None, month: int | None = None) -> HttpResponse:
     """Показывает календарь активности.
 
     Аргументы:
@@ -843,7 +843,7 @@ def activity_calendar(request, year=None, month=None):
         })
 
 @login_required
-def like_plan(request, plan_id):
+def like_plan(request, plan_id: int) -> HttpResponse:
     """Ставит или убирает лайк плану.
 
     Аргументы:
