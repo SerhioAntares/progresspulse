@@ -10,7 +10,7 @@ from workouts.models import Plan, Group, Exercise, Log
 class PlanModelTest(TestCase):
     """Все тесты для модели Plan."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -23,14 +23,14 @@ class PlanModelTest(TestCase):
             is_public=True
         )
 
-    def test_total_exercises(self):
+    def test_total_exercises(self) -> None:
         """Проверяет подсчёт общего количества упражнений."""
         group = Group.objects.create(name='Test Group', plan=self.plan)
         Exercise.objects.create(name='Exercise 1', group=group, unit='reps', base_value=10, progress=10)
         Exercise.objects.create(name='Exercise 2', group=group, unit='secs', base_value=20, progress=10)
         self.assertEqual(self.plan.total_exercises(), 2)
 
-    def test_status(self):
+    def test_status(self) -> None:
         """Проверяет все статусы плана."""
         # INACTIVE
         self.assertEqual(self.plan.status().value, 'inactive')
@@ -43,7 +43,7 @@ class PlanModelTest(TestCase):
         self.plan.start_date = date.today() - timedelta(days=30)
         self.assertEqual(self.plan.status().value, 'completed')
 
-    def test_ex_for_day(self):
+    def test_ex_for_day(self) -> None:
         """Проверяет, что метод возвращает упражнения для конкретного дня."""
         group = Group.objects.create(
             name='Test Group',
@@ -62,7 +62,7 @@ class PlanModelTest(TestCase):
         self.assertIn((exercise.name, exercise.id), result)
         self.assertIsNotNone(result[(exercise.name, exercise.id)])
 
-    def test_total_likes(self):
+    def test_total_likes(self) -> None:
         """Проверяет подсчёт количества лайков."""
         self.assertEqual(self.plan.total_likes(), 0)
         
@@ -70,7 +70,7 @@ class PlanModelTest(TestCase):
         self.plan.liked_users.add(user2)
         self.assertEqual(self.plan.total_likes(), 1)
 
-    def test_is_user_liked(self):
+    def test_is_user_liked(self) -> None:
         """Проверяет, поставил ли пользователь лайк."""
         user2 = User.objects.create_user(username='testuser2', password='testpass123')
         self.assertFalse(self.plan.is_user_liked(user2))
@@ -78,7 +78,7 @@ class PlanModelTest(TestCase):
         self.plan.liked_users.add(user2)
         self.assertTrue(self.plan.is_user_liked(user2))
 
-    def test_likes_counter(self):
+    def test_likes_counter(self) -> None:
         """Проверяет формат счётчика лайков."""
         user2 = User.objects.create_user(username='testuser2', password='testpass123')
         self.assertEqual(self.plan.likes_counter(user2), '♡ 0')
@@ -90,7 +90,7 @@ class PlanModelTest(TestCase):
 class GroupModelTest(TestCase):
     """Все тесты для модели Group."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -101,7 +101,7 @@ class GroupModelTest(TestCase):
             progress=10
         )
 
-    def test_clean_valid(self):
+    def test_clean_valid(self) -> None:
         """Проверяет, что clean() не вызывает ошибку при выбранном дне."""
         group = Group(name='Test Group', plan=self.plan, monday=True)
         try:
@@ -109,13 +109,13 @@ class GroupModelTest(TestCase):
         except ValidationError:
             self.fail("clean() вызвал ошибку для валидных данных")
 
-    def test_clean_invalid(self):
+    def test_clean_invalid(self) -> None:
         """Проверяет, что clean() вызывает ошибку, если не выбран ни один день."""
         group = Group(name='Test Group', plan=self.plan)
         with self.assertRaises(ValidationError):
             group.clean()
 
-    def test_name_and_days(self):
+    def test_name_and_days(self) -> None:
         """Проверяет форматирование названия и дней."""
         group = Group(
             name='Test Group',
@@ -131,7 +131,7 @@ class GroupModelTest(TestCase):
 class ExerciseModelTest(TestCase):
     """Все тесты для модели Exercise."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
@@ -147,7 +147,7 @@ class ExerciseModelTest(TestCase):
             monday=True
         )
 
-    def test_quantity(self):
+    def test_quantity(self) -> None:
         """Проверяет расчет количества с учетом прогрессии."""
         exercise = Exercise.objects.create(
             name='Push ups',
@@ -160,7 +160,7 @@ class ExerciseModelTest(TestCase):
         self.assertEqual(exercise.quantity(5), 15)
         self.assertEqual(exercise.quantity(10), 20)
 
-    def test_get_unit(self):
+    def test_get_unit(self) -> None:
         """Проверяет правильное склонение единиц измерения."""
         exercise = Exercise.objects.create(
             name='Test',
@@ -181,13 +181,13 @@ class ExerciseModelTest(TestCase):
 class LogModelTest(TestCase):
     """Все тесты для модели Log."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.user = User.objects.create_user(
             username='testuser',
             password='testpass123'
         )
 
-    def test_str(self):
+    def test_str(self) -> None:
         """Проверяет строковое представление Log."""
         log = Log.objects.create(
             user=self.user,

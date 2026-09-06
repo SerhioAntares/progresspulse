@@ -22,7 +22,7 @@ FORBIDDEN_WORDS = [
     'говн', 'жоп', 'муд', 'перд', 'сра', 'сса', 'шлюх', 'шлюш'
 ]
 
-def validate_no_special_chars(value):
+def validate_no_special_chars(value: str) -> None:
     """Проверяет, что строка содержит только разрешенные символы.
 
     Исключения:
@@ -32,7 +32,7 @@ def validate_no_special_chars(value):
     if not re.match(allowed_pattern, value):
         raise ValidationError('Недопустимые символы. Используйте буквы, цифры, пробелы и знаки препинания.')
     
-def validate_no_forbidden_words(value):
+def validate_no_forbidden_words(value: str) -> None:
     """Проверяет, что строка не содержит запрещенных слов.
 
     Исключения:
