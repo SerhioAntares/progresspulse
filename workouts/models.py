@@ -12,7 +12,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from enum import Enum
-from workouts.constants import WEEKDAYS_EN, PLAN_DURATION_DAYS
+from workouts.constants import PLAN_DURATION_DAYS
 
 class PlanStatus(Enum):
     """Статусы тренировочных планов.
@@ -48,10 +48,8 @@ class Plan(models.Model):
     Методы:
         total_exercises(): возвращает количество упражнений в плане
         status(): возвращает статус плана (PlanStatus)
-        ex_for_day(): возвращает упражнения для конкретного дня
         total_likes(): возвращает общее количество лайков
         is_user_liked(): проверяет, поставил ли пользователь лайк
-        likes_counter(): возвращает строку со счётчиком лайков
         short_description(): возвращает обрезанное описание
 
     Примечание:
@@ -110,41 +108,6 @@ class Plan(models.Model):
         else:
             return PlanStatus.COMPLETED
         
-    def ex_for_day(self, day: int, day_of_week: int = 0) -> dict:
-        """Возвращает упражнения для конкретного дня.
-
-        На основе порядкого номера дня в плане и дня недели
-        определяет набор упражнений и количество их выполнения.
-
-        Аргументы:
-            day (int): Порядковый номер дня в плане
-            day_of_week (int, optional): Номер дня недели (начиная с 0)
-
-        Возвращает:
-            dict: словарь, в котором ключом является список 
-            из названия упражнения и его уникального идентификатора, 
-            а значениями являются строки обозначающие количество
-            и меру измерения упражнения.
-
-        Примечание:
-            WEEKDAYS_EN используется для маппинга дня недели на соответствующее поле модели Group.
-        """
-
-        result = {}
-        for group in self.groups.all():
-            if not getattr(group, WEEKDAYS_EN[day_of_week % 7]):
-                for ex in group.exercises.all():
-                    result[ex.name, ex.id] = None # Ключ - кортеж (название, id) для уникальности
-            else:
-                for ex in group.exercises.all():
-                    if ex.unit == ExerciseUnit.REPS.value:
-                        unit = 'п'
-                    elif ex.unit == ExerciseUnit.SECS.value:
-                        unit = 'с'
-                    elif ex.unit == ExerciseUnit.MINS.value:
-                        unit = 'м'
-                    result[ex.name, ex.id] = str(ex.quantity(day)) + unit
-        return result
     
     def total_likes(self) -> int:
         """Возвращает общее количество лайков.
@@ -166,27 +129,6 @@ class Plan(models.Model):
         """
 
         return self.liked_users.filter(id=user.id).exists()
-    
-    def likes_counter(self, user: User) -> str:
-        """Возвращает строку со счётчиком лайков.
-
-        Вспомогательный метод для шаблонов, который 
-        объединяет проверку лайка и подсчёт количества.
-
-        Аргументы:
-            user (auth.User): пользователь
-
-        Возвращает:
-            str: строка с обозначением закрашенного сердечка, 
-            если пользователь поставил лайк, незакаршенного, 
-            если не поставил, и количеством лайков.
-        """
-
-        if self.is_user_liked(user):
-            likes_counter = '❤️ '
-        else:
-            likes_counter = '♡ '
-        return likes_counter + str(self.total_likes())
     
     def short_description(self, max_chars: int = 100, max_lines: int = 5) -> str:
         """Возвращает обрезанное описание.
@@ -351,42 +293,8 @@ class Exercise(models.Model):
         Возвращает:
             str: базовое значение и мера измерения
         """
-
-        num = self.base_value
-        unit = self.unit
-        last_digit = num % 10
-
-        if num in [11, 12, 13, 14]:
-            if unit == ExerciseUnit.REPS.value:
-                return f'{num} Повторений'
-            if unit == ExerciseUnit.SECS.value:
-                return f'{num} Секунд'
-            if unit == ExerciseUnit.MINS.value:
-                return f'{num} Минут'
-        
-        if last_digit in [2, 3, 4]:
-            if unit == ExerciseUnit.REPS.value:
-                return f'{num} Повторения'
-            if unit == ExerciseUnit.SECS.value:
-                return f'{num} Секунды'
-            if unit == ExerciseUnit.MINS.value:
-                return f'{num} Минуты'
-            
-        if last_digit == 1:
-            if unit == ExerciseUnit.REPS.value:
-                return f'{num} Повторение'
-            if unit == ExerciseUnit.SECS.value:
-                return f'{num} Секунда'
-            if unit == ExerciseUnit.MINS.value:
-                return f'{num} Минута'
-        
-        else:
-            if unit == ExerciseUnit.REPS.value:
-                return f'{num} Повторений'
-            if unit == ExerciseUnit.SECS.value:
-                return f'{num} Секунд'
-            if unit == ExerciseUnit.MINS.value:
-                return f'{num} Минут'
+        from workouts.services import format_unit
+        return format_unit(self)
             
     def quantity(self, day: int) -> int:
         """Возвращает количество выполнения упражнения в определённый день плана.

@@ -20,6 +20,7 @@ from workouts.constants import WEEKDAYS_SHORT, MONTHS, MONTHS_SEL, PLANS_PER_PAG
 from django.contrib.auth.decorators import login_required
 from .forms import ProfileEditForm, RegistrationForm
 from django.urls import reverse
+from workouts.services import ex_for_day, likes_counter
 import logging
 logger = logging.getLogger('workouts')
 
@@ -103,7 +104,7 @@ def plan_list(request) -> HttpResponse:
     all_plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
     all_plans.sort(key=lambda x: order[x.status()])
-    likes_counters = [plan.likes_counter(request.user) for plan in all_plans]
+    likes_counters = [likes_counter(plan, request.user) for plan in all_plans]
     plans = dict(zip(all_plans, likes_counters))
     
     return render(request, 'plan_list.html', {'plans': plans})
@@ -124,7 +125,7 @@ def plans_top(request) -> HttpResponse:
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get('page'))
     for plan in page_obj:
-        plan.likes_counter = plan.likes_counter(request.user)
+        plan.likes_counter = likes_counter(plan, request.user)
     
     return render(request, 'plan_top.html', {'page_obj': page_obj})
 
@@ -423,7 +424,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
-        'likes_counter': plan.likes_counter(request.user),
+        'likes_counter': likes_counter(plan, request.user),
         'weekdays': WEEKDAYS_SHORT,
         'amount_of_weeks': amount_of_weeks,
         'is_owner': is_owner
@@ -464,7 +465,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         week = {}
         for day in range(7):
             day_number = day + 7 * w # Порядковый номер дня плана, используется для расчёта прогрессии
-            day_data = plan.ex_for_day(day_number - start_weekday, day_number)
+            day_data = ex_for_day(plan, day_number - start_weekday, day_number)
             for name, value in day_data.items():
                 if name not in week:
                     week[name] = []
@@ -478,7 +479,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
-        'likes_counter': plan.likes_counter(request.user),
+        'likes_counter': likes_counter(plan, request.user),
         'weekdays': WEEKDAYS_SHORT,
         'amount_of_weeks': amount_of_weeks,
         'is_owner': is_owner
@@ -690,7 +691,7 @@ def today_workout(request) -> HttpResponse:
     ex_to_do = []
     for plan in request.user.plans.all():
         if plan.status() == PlanStatus.ACTIVE:
-            for ex, value in  plan.ex_for_day((date.today() - plan.start_date).days, date.today().weekday()).items():
+            for ex, value in ex_for_day(plan, (date.today() - plan.start_date).days, date.today().weekday()).items():
                 if value is not None:
                     ex_to_do.append((ex[0], value))
     has_log = Log.objects.filter(user=request.user, date=date.today()).exists()

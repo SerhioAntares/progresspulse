@@ -43,25 +43,6 @@ class PlanModelTest(TestCase):
         self.plan.start_date = date.today() - timedelta(days=30)
         self.assertEqual(self.plan.status().value, 'completed')
 
-    def test_ex_for_day(self) -> None:
-        """Проверяет, что метод возвращает упражнения для конкретного дня."""
-        group = Group.objects.create(
-            name='Test Group',
-            plan=self.plan,
-            monday=True
-        )
-        exercise = Exercise.objects.create(
-            name='Push ups',
-            group=group,
-            unit='reps',
-            base_value=10,
-            progress=10
-        )
-        
-        result = self.plan.ex_for_day(day=0, day_of_week=0)
-        self.assertIn((exercise.name, exercise.id), result)
-        self.assertIsNotNone(result[(exercise.name, exercise.id)])
-
     def test_total_likes(self) -> None:
         """Проверяет подсчёт количества лайков."""
         self.assertEqual(self.plan.total_likes(), 0)
@@ -77,15 +58,7 @@ class PlanModelTest(TestCase):
         
         self.plan.liked_users.add(user2)
         self.assertTrue(self.plan.is_user_liked(user2))
-
-    def test_likes_counter(self) -> None:
-        """Проверяет формат счётчика лайков."""
-        user2 = User.objects.create_user(username='testuser2', password='testpass123')
-        self.assertEqual(self.plan.likes_counter(user2), '♡ 0')
         
-        self.plan.liked_users.add(user2)
-        self.assertEqual(self.plan.likes_counter(user2), '❤️ 1')
-
 
 class GroupModelTest(TestCase):
     """Все тесты для модели Group."""
