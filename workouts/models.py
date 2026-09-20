@@ -46,9 +46,7 @@ class Plan(models.Model):
         start_date (date): дата активации плана
 
     Методы:
-        total_exercises(): возвращает количество упражнений в плане
         status(): возвращает статус плана (PlanStatus)
-        total_likes(): возвращает общее количество лайков
         is_user_liked(): проверяет, поставил ли пользователь лайк
         short_description(): возвращает обрезанное описание
 
@@ -70,21 +68,6 @@ class Plan(models.Model):
 
     def __str__(self) -> str:
         return self.name
-    
-    def total_exercises(self) -> int:
-        """Возвращает количество упражнений в плане.
-
-        Подсчитывает количество упражнений во всех комплексах данного плана.
-        Используется для указания в карточке плана.
-
-        Возвращает:
-            int: количество упражнений
-        """
-
-        total = 0
-        for group in self.groups.all():
-            total += group.exercises.count()
-        return total
 
     def status(self) -> PlanStatus:
         """Возвращает статус плана (PlanStatus).
@@ -107,16 +90,6 @@ class Plan(models.Model):
             return PlanStatus.ACTIVE
         else:
             return PlanStatus.COMPLETED
-        
-    
-    def total_likes(self) -> int:
-        """Возвращает общее количество лайков.
-
-        Возвращает:
-            int: количество лайков.
-        """
-
-        return self.liked_users.count()
     
     def is_user_liked(self, user: User) -> bool:
         """Проверяет, поставил ли пользователь лайк.
