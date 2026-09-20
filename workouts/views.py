@@ -102,7 +102,9 @@ def plan_list(request) -> HttpResponse:
     """
 
     plans = request.user.plans.all()
-    plans = plans.annotate(likes_count = Count('liked_users'))
+    plans = plans.annotate(likes_count = Count('liked_users', distinct=True))
+    plans = plans.annotate(exercises_count = Count('groups__exercises', distinct=True))
+    plans = plans.annotate(groups_count = Count('groups', distinct=True))
     plans = plans.annotate(user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id)))
     plans = plans.prefetch_related('groups__exercises')
     plans = list(plans)
@@ -125,17 +127,17 @@ def plans_top(request) -> HttpResponse:
     """
 
     public_plans = Plan.objects.filter(is_public=True).select_related('user')
-    public_plans = public_plans.annotate(likes_count = Count('liked_users'))
-    public_plans = public_plans.annotate(exercises_count = Count('groups__exercises'))
-    public_plans = public_plans.annotate(groups_count = Count('groups'))
+    public_plans = public_plans.annotate(likes_count = Count('liked_users', distinct=True))
+    public_plans = public_plans.annotate(exercises_count = Count('groups__exercises', distinct=True))
+    public_plans = public_plans.annotate(groups_count = Count('groups', distinct=True))
     public_plans = public_plans.annotate(user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id)))
     public_plans = public_plans.prefetch_related('groups__exercises')
     public_plans = list(public_plans)
     public_plans = sorted(public_plans, key=lambda x: x.likes_count, reverse=True)
+    for plan in public_plans:
+        plan.likes_counter = likes_counter(plan, request.user)
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get('page'))
-    for plan in page_obj:
-        plan.likes_counter = likes_counter(plan, request.user)
     
     return render(request, 'plan_top.html', {'page_obj': page_obj})
 
