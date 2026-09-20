@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'drf_spectacular',
+    'debug_toolbar',
 ]
 
 # ============================================
@@ -61,6 +62,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -209,3 +211,12 @@ LOGGING = {
         },
     },
 }
+
+# ============================================
+# DJANGO DEBUG TOOLBAR
+# ============================================
+
+INTERNAL_IPS = [
+    '127.0.0.1',
+    'localhost',
+]

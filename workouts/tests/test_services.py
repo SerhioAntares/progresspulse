@@ -43,7 +43,11 @@ class ServiсesTest(TestCase):
     def test_likes_counter(self) -> None:
         """Проверяет формат счётчика лайков."""
         user2 = User.objects.create_user(username='testuser2', password='testpass123')
+        self.plan.likes_count = 0
+        self.plan.user_liked = False
         self.assertEqual(likes_counter(self.plan, user2), '♡ 0')
         
         self.plan.liked_users.add(user2)
+        self.plan.likes_count = 1
+        self.plan.user_liked = True
         self.assertEqual(likes_counter(self.plan, user2), '❤️ 1')

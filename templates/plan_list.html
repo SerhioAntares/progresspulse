@@ -3,9 +3,9 @@
 {% block content %}
     <div class="wide-content">
         <h1>Мои планы</h1>
-        {% if plans%}
-            {% for plan, likes_counter in plans.items %}
-                {% include 'plan_card.html' with plan=plan likes_counter=likes_counter is_owner=True %}
+        {% if plans %}
+            {% for plan in plans %}
+                {% include 'plan_card.html' with plan=plan likes_counter=plan.likes_counter is_owner=True %}
             {% endfor %}
         {% else %}
             <p class="center-text">У вас пока нет планов</p>

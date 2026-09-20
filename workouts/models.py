@@ -85,7 +85,7 @@ class Plan(models.Model):
         for group in self.groups.all():
             total += group.exercises.count()
         return total
-    
+
     def status(self) -> PlanStatus:
         """Возвращает статус плана (PlanStatus).
 

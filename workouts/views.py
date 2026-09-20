@@ -21,6 +21,7 @@ from django.contrib.auth.decorators import login_required
 from .forms import ProfileEditForm, RegistrationForm
 from django.urls import reverse
 from workouts.services import ex_for_day, likes_counter
+from django.db.models import Count, Exists, OuterRef
 import logging
 logger = logging.getLogger('workouts')
 
@@ -100,13 +101,16 @@ def plan_list(request) -> HttpResponse:
         и по алфавиту внутри каждой группы. Очерёдность определена приоритетом планов для пользователя.
     """
 
-    all_plans = list(request.user.plans.all())
-    all_plans.sort(key=lambda x: x.name)
+    plans = request.user.plans.all()
+    plans = plans.annotate(likes_count = Count('liked_users'))
+    plans = plans.annotate(user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id)))
+    plans = plans.prefetch_related('groups__exercises')
+    plans = list(plans)
+    plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
-    all_plans.sort(key=lambda x: order[x.status()])
-    likes_counters = [likes_counter(plan, request.user) for plan in all_plans]
-    plans = dict(zip(all_plans, likes_counters))
-    
+    plans.sort(key=lambda x: order[x.status()])
+    for plan in plans:
+        plan.likes_counter = likes_counter(plan, request.user)
     return render(request, 'plan_list.html', {'plans': plans})
 
 def plans_top(request) -> HttpResponse:
@@ -120,8 +124,14 @@ def plans_top(request) -> HttpResponse:
         Также делит планы на страницы.
     """
 
-    public_plans = Plan.objects.filter(is_public=True)
-    public_plans = sorted(public_plans, key=lambda x: x.total_likes(), reverse=True)
+    public_plans = Plan.objects.filter(is_public=True).select_related('user')
+    public_plans = public_plans.annotate(likes_count = Count('liked_users'))
+    public_plans = public_plans.annotate(exercises_count = Count('groups__exercises'))
+    public_plans = public_plans.annotate(groups_count = Count('groups'))
+    public_plans = public_plans.annotate(user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id)))
+    public_plans = public_plans.prefetch_related('groups__exercises')
+    public_plans = list(public_plans)
+    public_plans = sorted(public_plans, key=lambda x: x.likes_count, reverse=True)
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get('page'))
     for plan in page_obj:
@@ -440,13 +450,13 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         упражнений для каждого дня плана, и передаёт её в шаблон.
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-    
+    plan = Plan.objects.annotate(likes_count = Count('liked_users'), user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id))).prefetch_related('groups__exercises').select_related('user')
+    plan = get_object_or_404(plan, pk=plan_id)
     if plan.user != request.user and not plan.is_public:
         logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
         return redirect('plans')
     
-    groups = plan.groups.prefetch_related('exercises')
+    groups = plan.groups.all()
     is_owner = plan.user == request.user
     # Для активного плана пользователя используем реальный день старта, иначе - понедельник
     if plan.status() == PlanStatus.ACTIVE and is_owner:
@@ -689,7 +699,8 @@ def today_workout(request) -> HttpResponse:
     """
 
     ex_to_do = []
-    for plan in request.user.plans.all():
+    users_plans = request.user.plans.prefetch_related('groups__exercises')
+    for plan in users_plans:
         if plan.status() == PlanStatus.ACTIVE:
             for ex, value in ex_for_day(plan, (date.today() - plan.start_date).days, date.today().weekday()).items():
                 if value is not None:
@@ -718,6 +729,8 @@ def log_a_day(request) -> HttpResponse:
         year = request.POST.get('year')
         month = request.POST.get('month')
         status = request.POST.get('status')
+        if status not in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value, 'delete'):
+            return HttpResponseBadRequest("Некорректный статус")
         if not year:
             year = date.today().year
             link = reverse('activity_calendar')
@@ -731,15 +744,12 @@ def log_a_day(request) -> HttpResponse:
             date_to_log = date(int(year), int(month), int(day))
         except ValueError:
             return HttpResponseBadRequest("Некорректная дата")
-        
+
+        Log.objects.filter(user=request.user, date=date_to_log).delete()
         if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
-            if Log.objects.filter(user=request.user, date=date_to_log).exists():
-                Log.objects.filter(user=request.user, date=date_to_log).delete()
             Log.objects.create(user = request.user, date = date_to_log, status = status)
             messages.success(request, 'День отмечен')
-        if status == 'delete':
-            if Log.objects.filter(user=request.user, date=date_to_log).exists():
-                Log.objects.filter(user=request.user, date=date_to_log).delete()
+        elif status == 'delete':
             messages.success(request, 'Запись отменена')
     return redirect(link)
 
@@ -817,13 +827,17 @@ def activity_calendar(request, year: int | None = None, month: int | None = None
         prev_year = year
     prev = reverse('activity_calendar_by_date', kwargs={'year': int(prev_year), 'month': int(prev_month)})
 
+    logs_queryset = Log.objects.filter(user = request.user, date__year = year, date__month = month)
+    logs_by_date = {log.date: log for log in logs_queryset}
+
+
     blank = calendar.monthcalendar(year, month)
     activity_calendar = []
     for week in blank:
         temp = []
         for day in week:
             if day != 0:
-                log = Log.objects.filter(user = request.user, date = date(year, month, day)).first()
+                log = logs_by_date.get(date(year, month, day))
             else:
                 log = None
             if log:
@@ -858,9 +872,8 @@ def like_plan(request, plan_id: int) -> HttpResponse:
     """
 
     plan = get_object_or_404(Plan, id=plan_id)
-    if request.user.is_authenticated:
-        if plan.is_user_liked(request.user):
-            plan.liked_users.remove(request.user)
-        else:
-            plan.liked_users.add(request.user)
+    if plan.is_user_liked(request.user):
+        plan.liked_users.remove(request.user)
+    else:
+        plan.liked_users.add(request.user)
     return redirect('plan_detail', plan_id = plan_id)

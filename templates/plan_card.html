@@ -14,8 +14,8 @@
                 </div>
                 <br>
                 Прогресс: +{{ plan.progress }}% в день<br>
-                Количество комплексов: {{ plan.groups.count }}<br>
-                Количество упражнений: {{ plan.total_exercises }}<br>
+                Количество комплексов: {{ plan.groups_count }}<br>
+                Количество упражнений: {{ plan.exercises_count }}<br>
                 {% if is_owner %}Публичный: 
                     {% if plan.is_public %}
                         <span style="color: #227536;">Да</span><br>

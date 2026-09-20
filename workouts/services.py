@@ -56,13 +56,19 @@ def likes_counter(plan: Plan, user: User) -> str:
         str: строка с обозначением закрашенного сердечка, 
         если пользователь поставил лайк, незакаршенного, 
         если не поставил, и количеством лайков.
+
+    Исключения:
+        ValueError: Если у плана нет аннотации 'user_liked' или 'likes_count'.
     """
 
-    if plan.is_user_liked(user):
+    if not hasattr(plan, 'user_liked') or not hasattr(plan, 'likes_count'):
+        raise ValueError("Plan must be annotated with 'user_liked' and 'likes_count'")
+
+    if plan.user_liked:
         likes_counter = '❤️ '
     else:
         likes_counter = '♡ '
-    return likes_counter + str(plan.total_likes())
+    return likes_counter + str(plan.likes_count)
 
 
 def format_unit(exercise: Exercise) -> str:

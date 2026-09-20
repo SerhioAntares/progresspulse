@@ -13,6 +13,8 @@ from django.contrib import admin
 from django.urls import path, include
 from workouts import views as workouts_views
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     # Админка
@@ -55,3 +57,10 @@ urlpatterns = [
     path('activity_calendar/', workouts_views.activity_calendar, name='activity_calendar'),
     path('activity_calendar/<int:year>/<int:month>/', workouts_views.activity_calendar, name='activity_calendar_by_date'),
 ]
+
+# Добавляем Debug Toolbar только в режиме DEBUG
+if settings.DEBUG:
+    import debug_toolbar
+    urlpatterns = [
+        path('__debug__/', include(debug_toolbar.urls)),
+    ] + urlpatterns
