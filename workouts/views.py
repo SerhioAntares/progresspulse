@@ -22,6 +22,7 @@ from .forms import ProfileEditForm, RegistrationForm
 from django.urls import reverse
 from workouts.services import ex_for_day, likes_counter
 from django.db.models import Count, Exists, OuterRef
+from django.views.decorators.http import require_POST
 import logging
 logger = logging.getLogger('workouts')
 
@@ -498,6 +499,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
     })
 
 @login_required
+@require_POST
 def plan_activate(request, plan_id: int) -> HttpResponse:
     """Актвирует план.
 
@@ -563,6 +565,7 @@ def plan_deactivate(request, plan_id: int) -> HttpResponse:
     return render(request, 'plan_deactivate_confirm.html', {'plan': plan,})
 
 @login_required
+@require_POST
 def copy_plan(request, plan_id: int) -> HttpResponse:
     """Копирует план.
 
@@ -655,6 +658,7 @@ def plan_delete(request, plan_id: int) -> HttpResponse:
     return render(request, 'plan_delete_confirm.html', {'plan': plan,})
 
 @login_required
+@require_POST
 def plan_publish(request, plan_id: int) -> HttpResponse:
     """Переключает публичность плана.
 
@@ -670,9 +674,6 @@ def plan_publish(request, plan_id: int) -> HttpResponse:
 
     Исключения:
         Http404: когда передан некорректный plan_id
-
-    Примечание:
-        GET запросы не обрабатываются.
     """
 
     plan = get_object_or_404(Plan, id=plan_id)
@@ -681,16 +682,15 @@ def plan_publish(request, plan_id: int) -> HttpResponse:
         messages.error(request, 'План не является вашим')
         return redirect('plans')
 
-    if request.method == 'POST':
-        plan.is_public = not plan.is_public
-        plan.save()
-        if plan.is_public:
-            messages.success(request, 'План опубликован')
-            logger.info(f"Пользователь {request.user} опубликовал план '{plan.name}' (ID: {plan.id})")
-        else:
-            messages.success(request, 'План снят с публикации')
-            logger.info(f"Пользователь {request.user} снял с публикации план '{plan.name}' (ID: {plan.id})")
-        return redirect('plan_detail', plan_id = plan.id)
+    plan.is_public = not plan.is_public
+    plan.save()
+    if plan.is_public:
+        messages.success(request, 'План опубликован')
+        logger.info(f"Пользователь {request.user} опубликовал план '{plan.name}' (ID: {plan.id})")
+    else:
+        messages.success(request, 'План снят с публикации')
+        logger.info(f"Пользователь {request.user} снял с публикации план '{plan.name}' (ID: {plan.id})")
+    return redirect('plan_detail', plan_id = plan.id)
 
 @login_required
 def today_workout(request) -> HttpResponse:
@@ -711,6 +711,7 @@ def today_workout(request) -> HttpResponse:
     return render(request, 'today_workout.html', {'ex_to_do': ex_to_do, 'has_log': has_log})
 
 @login_required
+@require_POST
 def log_a_day(request) -> HttpResponse:
     """Создаёт или удаляет запись о тренирововчном дне.
 
@@ -726,36 +727,36 @@ def log_a_day(request) -> HttpResponse:
         HttpResponseBadRequest: когда передана некорректная дата
     """
 
-    if request.method == 'POST':
-        day = request.POST.get('day')
-        year = request.POST.get('year')
-        month = request.POST.get('month')
-        status = request.POST.get('status')
-        if status not in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value, 'delete'):
-            return HttpResponseBadRequest("Некорректный статус")
-        if not year:
-            year = date.today().year
-            link = reverse('activity_calendar')
-        else:
-            link = reverse('activity_calendar_by_date', kwargs={'year': int(year), 'month': int(month)})
-        if not month:
-            month = date.today().month
-        if not day:
-            day = date.today().day
-        try:
-            date_to_log = date(int(year), int(month), int(day))
-        except ValueError:
-            return HttpResponseBadRequest("Некорректная дата")
+    day = request.POST.get('day')
+    year = request.POST.get('year')
+    month = request.POST.get('month')
+    status = request.POST.get('status')
+    if status not in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value, 'delete'):
+        return HttpResponseBadRequest("Некорректный статус")
+    if not year:
+        year = date.today().year
+        link = reverse('activity_calendar')
+    else:
+        link = reverse('activity_calendar_by_date', kwargs={'year': int(year), 'month': int(month)})
+    if not month:
+        month = date.today().month
+    if not day:
+        day = date.today().day
+    try:
+        date_to_log = date(int(year), int(month), int(day))
+    except ValueError:
+        return HttpResponseBadRequest("Некорректная дата")
 
-        Log.objects.filter(user=request.user, date=date_to_log).delete()
-        if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
-            Log.objects.create(user = request.user, date = date_to_log, status = status)
-            messages.success(request, 'День отмечен')
-        elif status == 'delete':
-            messages.success(request, 'Запись отменена')
+    Log.objects.filter(user=request.user, date=date_to_log).delete()
+    if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
+        Log.objects.create(user = request.user, date = date_to_log, status = status)
+        messages.success(request, 'День отмечен')
+    elif status == 'delete':
+        messages.success(request, 'Запись отменена')
     return redirect(link)
 
 @login_required
+@require_POST
 def log_delete(request, date_str: date | None = None) -> HttpResponse:
     """Удаляет запись о тренировочном дне.
 
@@ -771,9 +772,8 @@ def log_delete(request, date_str: date | None = None) -> HttpResponse:
 
     if not date_str:
         date_str = date.today()
-    if request.method == 'POST':
-        Log.objects.filter(user = request.user, date = date_str).delete()
-        messages.success(request, 'Запись отменена')
+    Log.objects.filter(user = request.user, date = date_str).delete()
+    messages.success(request, 'Запись отменена')
     return redirect('today_workout')
 
 @login_required
@@ -860,6 +860,7 @@ def activity_calendar(request, year: int | None = None, month: int | None = None
         })
 
 @login_required
+@require_POST
 def like_plan(request, plan_id: int) -> HttpResponse:
     """Ставит или убирает лайк плану.
 

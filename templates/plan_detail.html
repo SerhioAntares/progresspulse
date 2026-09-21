@@ -89,7 +89,10 @@
     {% if plan.user == request.user %}
         <div class="button-group">
             {% if plan.status.value != 'active' %}
-                <a href="{% url 'plan_activate' plan.id %}" class="btn">Активировать</a>
+                <form method="post" action="{% url 'plan_activate' plan.id %}" style="width: 105%">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Активировать</button>
+                </form>
             {% else %}
                 <a href="{% url 'plan_deactivate' plan.id %}" class="btn">Деактивировать</a>
             {% endif %}
@@ -106,7 +109,10 @@
         </div>
     {% else %}
         <div class="button-group">
-            <a href="{% url 'copy_plan' plan.id %}" class="btn">Скопировать себе</a>
+            <form method="post" action="{% url 'copy_plan' plan.id %}" style="width: 105%">
+                {% csrf_token %}
+                <button type="submit" class="btn">Скопировать себе</button>
+            </form>
             <a href="{% url 'plans' %}" class="btn">Назад</a>
         </div>
     {% endif %}
