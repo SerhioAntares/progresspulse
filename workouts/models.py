@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from workouts.constants import PLAN_DURATION_DAYS
+from django.utils.functional import cached_property
 
 class PlanStatus(models.TextChoices):
     """Статусы тренировочных планов.
@@ -68,6 +69,7 @@ class Plan(models.Model):
     def __str__(self) -> str:
         return self.name
 
+    @cached_property
     def status(self) -> PlanStatus:
         """Возвращает статус плана (PlanStatus).
 

@@ -111,7 +111,7 @@ def plan_list(request) -> HttpResponse:
     plans = list(plans)
     plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
-    plans.sort(key=lambda x: order[x.status()])
+    plans.sort(key=lambda x: order[x.status])
     for plan in plans:
         plan.likes_counter = likes_counter(plan, request.user)
     return render(request, 'plan_list.html', {'plans': plans})
@@ -462,7 +462,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
     groups = plan.groups.all()
     is_owner = plan.user == request.user
     # Для активного плана пользователя используем реальный день старта, иначе - понедельник
-    if plan.status() == PlanStatus.ACTIVE and is_owner:
+    if plan.status == PlanStatus.ACTIVE and is_owner:
         start_weekday = plan.start_date.weekday()
     else:
         start_weekday = 0
@@ -703,7 +703,7 @@ def today_workout(request) -> HttpResponse:
     ex_to_do = []
     users_plans = request.user.plans.prefetch_related('groups__exercises')
     for plan in users_plans:
-        if plan.status() == PlanStatus.ACTIVE:
+        if plan.status == PlanStatus.ACTIVE:
             for ex, value in ex_for_day(plan, (date.today() - plan.start_date).days, date.today().weekday()).items():
                 if value is not None:
                     ex_to_do.append((ex[0], value))
