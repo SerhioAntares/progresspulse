@@ -374,7 +374,7 @@ def exercise_form(request, group_id: int) -> HttpResponse:
     is_last = (current_index == len(groups) - 1)
 
     if request.method == 'POST':
-        formset = ExerciseFormSet(request.POST)
+        formset = ExerciseFormSet(request.POST, queryset=group.exercises.all())
         saved_ids = []
         for form in formset:
             name = request.POST.get(form.add_prefix('name'), '')
