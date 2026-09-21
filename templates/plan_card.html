@@ -1,9 +1,9 @@
 <div class="wide-content">
     <a href="{% url 'plan_detail' plan.id %}" style="text-decoration: none;">
 
-        {% if plan.status.value == 'active' and is_owner%}
+        {% if plan.status == 'active' and is_owner%}
             <div class="group-block-green">
-        {% elif plan.status.value == 'completed' and is_owner%}
+        {% elif plan.status == 'completed' and is_owner%}
             <div class="group-block-dark">
         {% else %}
             <div class="group-block">

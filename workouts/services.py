@@ -30,9 +30,9 @@ def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
 
     result = {}
     unit_labels = {
-        ExerciseUnit.REPS.value: 'п',
-        ExerciseUnit.SECS.value: 'с',
-        ExerciseUnit.MINS.value: 'м',
+        ExerciseUnit.REPS: 'п',
+        ExerciseUnit.SECS: 'с',
+        ExerciseUnit.MINS: 'м',
     }
     for group in plan.groups.all():
         if not getattr(group, WEEKDAYS_EN[day_of_week % 7]):
@@ -78,17 +78,17 @@ def format_unit(exercise: Exercise) -> str:
         str: базовое значение и мера измерения
     """
     units = {
-        ExerciseUnit.REPS.value: {
+        ExerciseUnit.REPS: {
             'one': 'Повторение',
             'few': 'Повторения',
             'many': 'Повторений',
         },
-        ExerciseUnit.SECS.value: {
+        ExerciseUnit.SECS: {
             'one': 'Секунда',
             'few': 'Секунды',
             'many': 'Секунд',
         },
-        ExerciseUnit.MINS.value: {
+        ExerciseUnit.MINS: {
             'one': 'Минута',
             'few': 'Минуты',
             'many': 'Минут',

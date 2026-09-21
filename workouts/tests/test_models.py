@@ -26,15 +26,15 @@ class PlanModelTest(TestCase):
     def test_status(self) -> None:
         """Проверяет все статусы плана."""
         # INACTIVE
-        self.assertEqual(self.plan.status().value, 'inactive')
+        self.assertEqual(self.plan.status(), 'inactive')
         
         # ACTIVE
         self.plan.start_date = date.today()
-        self.assertEqual(self.plan.status().value, 'active')
+        self.assertEqual(self.plan.status(), 'active')
         
         # COMPLETED
         self.plan.start_date = date.today() - timedelta(days=30)
-        self.assertEqual(self.plan.status().value, 'completed')
+        self.assertEqual(self.plan.status(), 'completed')
 
     def test_is_user_liked(self) -> None:
         """Проверяет, поставил ли пользователь лайк."""

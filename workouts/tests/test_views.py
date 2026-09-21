@@ -331,7 +331,7 @@ class ActivityCalendarViewTest(TestCase):
         for week in response.context['activity_calendar']:
             for day in week:
                 if day[0] == 1 and day[1] is not None:
-                    status = day[1].value
+                    status = day[1]
                     found = True
         self.assertTrue(found)
         if found:

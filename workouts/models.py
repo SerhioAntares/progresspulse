@@ -1,7 +1,7 @@
 """Модели данных для приложения workouts.
 
 Содержит основные модели Plan, Group, Exercise и Log, 
-и дополнительные Enum классы PlanStatus, ExerciseUnit и LogStatus.
+и дополнительные TextChoices классы PlanStatus, ExerciseUnit и LogStatus.
 Приложение позволяет пользователям создавать планы тренировок, 
 отслеживать прогресс и видеть активность в календаре.
 """
@@ -11,10 +11,9 @@ from datetime import date
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
-from enum import Enum
 from workouts.constants import PLAN_DURATION_DAYS
 
-class PlanStatus(Enum):
+class PlanStatus(models.TextChoices):
     """Статусы тренировочных планов.
     
     ACTIVE - план активирован, пользователь выполняет тренировки.
@@ -22,13 +21,13 @@ class PlanStatus(Enum):
     COMPLETED - прошло 28 дней с активации, план автоматически завершён.
     
     Примечание:
-	    Вынесены в Enum так как имеют только 3 состояния.
+	    Вынесены в TextChoices так как имеют только 3 состояния.
         Выбранные статусы соответствуют текущим бизнес-требованиям.
     """
 
-    ACTIVE = 'active'
-    INACTIVE = 'inactive'
-    COMPLETED = 'completed'
+    ACTIVE = 'active', 'Активен'
+    INACTIVE = 'inactive', 'Неактивен'
+    COMPLETED = 'completed', 'Завершен'
 
 class Plan(models.Model):
     """Модель тренировочного плана пользователя.
@@ -206,7 +205,7 @@ class Group(models.Model):
         if self.sunday: days.append('Вс')
         return ' '.join(days)
 
-class ExerciseUnit(Enum):
+class ExerciseUnit(models.TextChoices):
     """Меры измерения упражнений.
 
     REPS - повторения.
@@ -214,13 +213,13 @@ class ExerciseUnit(Enum):
     MINS - минуты.
 
     Примечание:
-	    Вынесены в Enum так как имеют только 3 меры.
+	    Вынесены в TextChoices так как имеют только 3 меры.
         Выбранные меры соответствуют текущим бизнес-требованиям.
     """
 
-    REPS = 'reps'
-    SECS = 'secs'
-    MINS = 'mins'
+    REPS = 'reps', 'Повторения'
+    SECS = 'secs', 'Секунды'
+    MINS = 'mins', 'Минуты'
 
 class Exercise(models.Model):
     """Модель упражнения.
@@ -244,12 +243,7 @@ class Exercise(models.Model):
     """
 
     name = models.CharField(max_length=50, verbose_name='Название')
-    UNIT_CHOICES = [
-        (ExerciseUnit.REPS.value, 'Повторения'),
-        (ExerciseUnit.SECS.value, 'Секунды'),
-        (ExerciseUnit.MINS.value, 'Минуты'),
-    ]
-    unit = models.CharField(max_length=4, choices=UNIT_CHOICES, default=ExerciseUnit.REPS.value, verbose_name='Мера упражнения')
+    unit = models.CharField(max_length=4, choices=ExerciseUnit.choices, default=ExerciseUnit.REPS, verbose_name='Мера упражнения')
     base_value = models.IntegerField(
         verbose_name='Базовое значение', 
         help_text='Стартовое значение для первого дня плана',
@@ -287,7 +281,7 @@ class Exercise(models.Model):
 
         return round(self.base_value * (1 + (self.progress / 100) * day))
 
-class LogStatus(Enum):
+class LogStatus(models.TextChoices):
     """Статусы выполнения тренировок.
 
     DONE - все упражнения выполнены.
@@ -296,14 +290,14 @@ class LogStatus(Enum):
     REST - запланированный день отдыха.
 
     Примечание:
-	    Вынесены в Enum так как имеют только 4 статуса.
+	    Вынесены в TextChoices так как имеют только 4 статуса.
         Выбранные статусы соответствуют текущим бизнес-требованиям.
     """
 
-    DONE = 'done'
-    PARTIAL = 'partial'
-    UNDONE = 'undone'
-    REST = 'rest'
+    DONE = 'done', 'Выполнено'
+    PARTIAL = 'partial', 'Частично'
+    UNDONE = 'undone', 'Не выполнено'
+    REST = 'rest', 'Отдых'
 
 class Log(models.Model):
     """Модель записи о статусе выполнения тренировки определённого пользователя в определённый день.
@@ -318,18 +312,12 @@ class Log(models.Model):
         Запись о статусе выполнения тренировки связана только с моделью пользователя.
     """
 
-    STATUS_CHOICES = [
-    (LogStatus.DONE.value, 'Выполнено'),
-    (LogStatus.PARTIAL.value, 'Частично'),
-    (LogStatus.UNDONE.value, 'Не выполнено'),
-    (LogStatus.REST.value, 'Отдых'),
-]
     user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь', db_index=True)
     date = models.DateField(verbose_name='Дата', db_index=True)
     status = models.CharField(
         help_text='Устанавливается пользователем',
         max_length=7, 
-        choices=STATUS_CHOICES)
+        choices=LogStatus.choices)
 
     def __str__(self) -> str:
         return f"{self.date} - {self.status}"

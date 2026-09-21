@@ -4,11 +4,11 @@
 <div class="wide-content">
     <h1>{{ plan.name }}
     {% if is_owner %}
-        {% if plan.status.value == 'active' %}
+        {% if plan.status == 'active' %}
             <div style="color: #227536; font-size: 1.2rem;">Активен</div>
-        {% elif plan.status.value == 'inactive' %}
+        {% elif plan.status == 'inactive' %}
             <div style="color: #e72a2a; font-size: 1.2rem;">Неактивен</div>
-        {% elif plan.status.value == 'completed' %}
+        {% elif plan.status == 'completed' %}
             <div style="color: #4b4b4b; font-size: 1.2rem;">Завершён</div>
         {% endif %}
     {% endif %}
@@ -79,7 +79,7 @@
         </div>
     {% endfor %}
     <h3>
-        {% if plan.status.value != 'active' or not is_owner%}
+        {% if plan.status != 'active' or not is_owner%}
             Таблица начинается с понедельника. При активации план будет привязан к текущему дню.
         {% else %}
             Таблица начинается с дня активации плана.
@@ -88,7 +88,7 @@
     <div class="spacer"></div>
     {% if plan.user == request.user %}
         <div class="button-group">
-            {% if plan.status.value != 'active' %}
+            {% if plan.status != 'active' %}
                 <form method="post" action="{% url 'plan_activate' plan.id %}" style="width: 105%">
                     {% csrf_token %}
                     <button type="submit" class="btn">Активировать</button>

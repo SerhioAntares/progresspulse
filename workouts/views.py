@@ -731,7 +731,7 @@ def log_a_day(request) -> HttpResponse:
     year = request.POST.get('year')
     month = request.POST.get('month')
     status = request.POST.get('status')
-    if status not in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value, 'delete'):
+    if status not in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST, 'delete'):
         return HttpResponseBadRequest("Некорректный статус")
     if not year:
         year = date.today().year
@@ -748,7 +748,7 @@ def log_a_day(request) -> HttpResponse:
         return HttpResponseBadRequest("Некорректная дата")
 
     Log.objects.filter(user=request.user, date=date_to_log).delete()
-    if status in (LogStatus.DONE.value, LogStatus.PARTIAL.value, LogStatus.UNDONE.value, LogStatus.REST.value):
+    if status in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST):
         Log.objects.create(user = request.user, date = date_to_log, status = status)
         messages.success(request, 'День отмечен')
     elif status == 'delete':

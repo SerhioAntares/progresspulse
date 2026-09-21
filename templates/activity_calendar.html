@@ -22,13 +22,13 @@
                     <tr>
                         {% for day in week %}
                             {% if day.0 != 0 %}
-                                {% if day.1.value == 'done' %}
+                                {% if day.1 == 'done' %}
                                     <td class="green"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1.value == 'rest' %}
+                                {% elif day.1 == 'rest' %}
                                     <td class="blue"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1.value == 'partial' %}
+                                {% elif day.1 == 'partial' %}
                                     <td class="yellow"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
-                                {% elif day.1.value == 'undone' %}
+                                {% elif day.1 == 'undone' %}
                                     <td class="red"><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
                                 {% else %}
                                     <td><a href="?day={{ day.0 }}" class="cell-link">{{day.0}}</a></td>
