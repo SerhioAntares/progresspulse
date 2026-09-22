@@ -8,11 +8,12 @@
 
 from django.db import models
 from datetime import date
-from django.contrib.auth.models import User
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from workouts.constants import PLAN_DURATION_DAYS
 from django.utils.functional import cached_property
+from django.contrib.auth.models import AbstractUser
 
 class PlanStatus(models.TextChoices):
     """Статусы тренировочных планов.
@@ -39,10 +40,10 @@ class Plan(models.Model):
     Поля/атрибуты:
         name (string): название
         description (string): описание
-        user (auth.User): владелец
+        user (settings.AUTH_USER_MODEL): владелец
         progress (int): процент ежедневного увеличения нагрузки
         is_public (bool): опубликован ли план
-        liked_users (auth.User): пользователи поставившие лайк
+        liked_users (settings.AUTH_USER_MODEL): пользователи поставившие лайк
         start_date (date): дата активации плана
 
     Методы:
@@ -57,13 +58,13 @@ class Plan(models.Model):
 
     name = models.CharField(max_length=50, verbose_name='Название')
     description = models.TextField(verbose_name='Описание')
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана', db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана', db_index=True)
     progress = models.IntegerField(
         verbose_name='Процент ежедневного увеличения нагрузки', 
         help_text='Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.',
         validators=[MinValueValidator(0), MaxValueValidator(100)])
     is_public = models.BooleanField(verbose_name='Опубликован', default=False)
-    liked_users = models.ManyToManyField('auth.User', blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
+    liked_users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
 
     def __str__(self) -> str:
@@ -92,11 +93,11 @@ class Plan(models.Model):
         else:
             return PlanStatus.COMPLETED
     
-    def is_user_liked(self, user: User) -> bool:
+    def is_user_liked(self, user: AbstractUser) -> bool:
         """Проверяет, поставил ли пользователь лайк.
 
         Аргументы:
-            user (auth.User): пользователь
+            user (settings.AUTH_USER_MODEL): пользователь
 
         Возвращает:
             bool: Поставил ли пользователь лайк
@@ -305,7 +306,7 @@ class Log(models.Model):
     """Модель записи о статусе выполнения тренировки определённого пользователя в определённый день.
 
     Поля/атрибуты:
-        user (auth.User): пользователь
+        user (settings.AUTH_USER_MODEL): пользователь
         date (date): дата
         status (LogStatus): статус
 
@@ -314,7 +315,7 @@ class Log(models.Model):
         Запись о статусе выполнения тренировки связана только с моделью пользователя.
     """
 
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь', db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь', db_index=True)
     date = models.DateField(verbose_name='Дата', db_index=True)
     status = models.CharField(
         help_text='Устанавливается пользователем',

@@ -1,7 +1,7 @@
 """Тесты для моделей приложения workouts."""
 
 from django.test import TestCase
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from datetime import date, timedelta
 from workouts.models import Plan, Group, Exercise, Log
@@ -11,7 +11,7 @@ class PlanModelTest(TestCase):
     """Все тесты для модели Plan."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -42,7 +42,7 @@ class PlanModelTest(TestCase):
 
     def test_is_user_liked(self) -> None:
         """Проверяет, поставил ли пользователь лайк."""
-        user2 = User.objects.create_user(username='testuser2', password='testpass123')
+        user2 = get_user_model().objects.create_user(username='testuser2', password='testpass123')
         self.assertFalse(self.plan.is_user_liked(user2))
         
         self.plan.liked_users.add(user2)
@@ -53,7 +53,7 @@ class GroupModelTest(TestCase):
     """Все тесты для модели Group."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -94,7 +94,7 @@ class ExerciseModelTest(TestCase):
     """Все тесты для модели Exercise."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -144,7 +144,7 @@ class LogModelTest(TestCase):
     """Все тесты для модели Log."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )

@@ -5,7 +5,7 @@
 """
 
 from workouts.models import Plan, ExerciseUnit, Exercise
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AbstractUser
 from workouts.constants import WEEKDAYS_EN
 
 def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
@@ -43,7 +43,7 @@ def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
                 result[ex.name, ex.id] = str(ex.quantity(day)) + unit_labels[ex.unit]
     return result
 
-def likes_counter(plan: Plan, user: User) -> str:
+def likes_counter(plan: Plan, user: AbstractUser) -> str:
     """Возвращает строку со счётчиком лайков.
 
     Вспомогательный метод для шаблонов, который 

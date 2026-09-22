@@ -12,7 +12,7 @@ from workouts.models import Plan, Group, Exercise
 from django.forms import modelformset_factory, inlineformset_factory
 from django.core.validators import MinValueValidator, MaxValueValidator
 from workouts.validators import validate_no_special_chars, validate_no_forbidden_words
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.contrib.auth.forms import UserCreationForm
 from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
@@ -23,7 +23,7 @@ class UniqueEmailMixin:
         email = self.cleaned_data.get('email')
         if not email:
             return email
-        users_with_same_email = User.objects.filter(email=email)
+        users_with_same_email = get_user_model().objects.filter(email=email)
         if self.instance and self.instance.id:
             users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
         if users_with_same_email.exists():
@@ -41,7 +41,7 @@ class ProfileEditForm(UniqueEmailMixin, forms.ModelForm):
     """
 
     class Meta:
-        model = User
+        model = get_user_model()
         fields = ['email']
         
 class RegistrationForm(UniqueEmailMixin, UserCreationForm):
@@ -71,7 +71,7 @@ class RegistrationForm(UniqueEmailMixin, UserCreationForm):
     )
 
     class Meta:
-        model = User
+        model = get_user_model()
         fields = ['username', 'email', 'password1', 'password2']
 
 class PlanForm(forms.ModelForm):

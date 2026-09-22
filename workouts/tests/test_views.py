@@ -1,7 +1,7 @@
 """Тесты для вьюх приложения workouts."""
 
 from django.test import TestCase
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 from workouts.models import Plan, Group, Exercise, Log
 from django.contrib.messages import get_messages
@@ -12,7 +12,7 @@ class PlanCreateViewTest(TestCase):
     """Тесты для создания плана."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -46,11 +46,11 @@ class PlanEditViewTest(TestCase):
     """Тесты для редактирования плана."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
-        self.other_user = User.objects.create_user(
+        self.other_user = get_user_model().objects.create_user(
             username='otheruser',
             password='testpass456'
         )
@@ -104,7 +104,7 @@ class PlanListViewTest(TestCase):
     """Тесты для списка планов."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -138,11 +138,11 @@ class PlanDetailViewTest(TestCase):
     """Тесты для детального просмотра плана."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
-        self.other_user = User.objects.create_user(
+        self.other_user = get_user_model().objects.create_user(
             username='otheruser',
             password='testpass456'
         )
@@ -175,11 +175,11 @@ class CopyPlanViewTest(TestCase):
     """Тесты для копирования плана."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
-        self.other_user = User.objects.create_user(
+        self.other_user = get_user_model().objects.create_user(
             username='otheruser',
             password='testpass456'
         )
@@ -217,7 +217,7 @@ class TodayWorkoutViewTest(TestCase):
     """Тесты для страницы тренировки на сегодня."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -263,7 +263,7 @@ class LogADayViewTest(TestCase):
     """Тесты для логирования дня."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -305,7 +305,7 @@ class ActivityCalendarViewTest(TestCase):
     """Тесты для календаря активности."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )

@@ -1,7 +1,7 @@
 """Тесты для сервисного слоя приложения workouts."""
 
 from django.test import TestCase
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from workouts.models import Plan, Group, Exercise
 from workouts.services import ex_for_day, likes_counter
 
@@ -9,7 +9,7 @@ class ServiсesTest(TestCase):
     """Тесты для сервисных функций."""
 
     def setUp(self) -> None:
-        self.user = User.objects.create_user(
+        self.user = get_user_model().objects.create_user(
             username='testuser',
             password='testpass123'
         )
@@ -42,7 +42,7 @@ class ServiсesTest(TestCase):
 
     def test_likes_counter(self) -> None:
         """Проверяет формат счётчика лайков."""
-        user2 = User.objects.create_user(username='testuser2', password='testpass123')
+        user2 = get_user_model().objects.create_user(username='testuser2', password='testpass123')
         self.plan.likes_count = 0
         self.plan.user_liked = False
         self.assertEqual(likes_counter(self.plan, user2), '♡ 0')
