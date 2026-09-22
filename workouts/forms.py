@@ -23,7 +23,7 @@ class UniqueEmailMixin:
         email = self.cleaned_data.get('email')
         if not email:
             return email
-        users_with_same_email = get_user_model().objects.filter(email=email)
+        users_with_same_email = get_user_model().objects.filter(email__iexact=email)
         if self.instance and self.instance.id:
             users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
         if users_with_same_email.exists():
