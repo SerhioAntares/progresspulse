@@ -747,11 +747,11 @@ def log_a_day(request) -> HttpResponse:
     except ValueError:
         return HttpResponseBadRequest("Некорректная дата")
 
-    Log.objects.filter(user=request.user, date=date_to_log).delete()
     if status in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST):
-        Log.objects.create(user = request.user, date = date_to_log, status = status)
+        Log.objects.update_or_create(user = request.user, date = date_to_log, defaults={'status' : status})
         messages.success(request, 'День отмечен')
     elif status == 'delete':
+        Log.objects.filter(user=request.user, date=date_to_log).delete()
         messages.success(request, 'Запись отменена')
     return redirect(link)
 

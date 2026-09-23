@@ -322,5 +322,13 @@ class Log(models.Model):
         max_length=7, 
         choices=LogStatus.choices)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'date'],
+                name='unique_user_date_log',
+            )
+        ]
+
     def __str__(self) -> str:
         return f"{self.date} - {self.status}"
