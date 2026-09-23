@@ -155,10 +155,6 @@ def plan_create(request) -> HttpResponse:
     Возвращает:
         GET: render: plan_form.html с контекстом {'form': form, 'plan_id': None}
         POST: redirect: group_form с параметром plan_id=plan.id
-
-    Примечание:
-        Устанавливает request.session['is_edit'] = False для отличия
-        создания нового плана от редактирования существующего при работе с комплексами.
     """
     
     if request.method == 'POST':
@@ -167,7 +163,6 @@ def plan_create(request) -> HttpResponse:
             plan = form.save(commit=False)
             plan.user = request.user
             plan.save()
-            request.session['is_edit'] = False
             logger.info(f"Пользователь {request.user} создал план {plan.id}")
             return redirect('group_form', plan_id=plan.id)
     else:
@@ -196,10 +191,6 @@ def plan_edit(request, plan_id: int) -> HttpResponse:
 
     Исключения:
         Http404: когда передан некорректный plan_id
-
-    Примечание:
-        Устанавливает request.session['is_edit'] = True для отличия
-        создания нового плана от редактирования существующего при работе с комплексами.
     """
 
     plan = get_object_or_404(Plan, id=plan_id)
@@ -218,7 +209,6 @@ def plan_edit(request, plan_id: int) -> HttpResponse:
             if request.POST.get('save_and_exit'):
                 return redirect('plan_detail', plan_id=plan.id)
             
-            request.session['is_edit'] = True
             return redirect('group_form', plan_id=plan.id)
     else:
         form = PlanForm(instance=plan)
@@ -258,16 +248,11 @@ def group_form(request, plan_id: int) -> HttpResponse:
 
     Исключения:
         Http404: когда передан некорректный plan_id
-
-    Примечание:
-        Передаёт параметр request.session['is_edit'] дальше для отличия
-        создания нового плана от редактирования существующего при работе с упражнениями.
     """
 
     plan = get_object_or_404(Plan, id=plan_id, user=request.user)
     formset = GroupFormSet(request.POST or None, instance=plan)
-    is_edit = request.session.pop('is_edit', False)
-    request.session['is_edit'] = is_edit
+    is_edit = plan.groups.exists()
     has_errors = False
     
     if request.method == 'POST':
@@ -358,10 +343,6 @@ def exercise_form(request, group_id: int) -> HttpResponse:
 
     Исключения:
         Http404: когда передан некорректный group_id
-
-    Примечание:
-        Передаёт параметр request.session['is_edit'] дальше для отличия
-        создания нового плана от редактирования существующего при работе с упражнениями.
     """
 
     group = get_object_or_404(Group, id=group_id, plan__user=request.user)
@@ -370,7 +351,7 @@ def exercise_form(request, group_id: int) -> HttpResponse:
     groups = list(plan.groups.all())
     current_index = groups.index(group)
     existing_count = group.exercises.count()
-    is_edit = request.session.get('is_edit', False)
+    is_edit = group.exercises.exists()
     has_errors = False
     is_last = (current_index == len(groups) - 1)
 
@@ -408,7 +389,6 @@ def exercise_form(request, group_id: int) -> HttpResponse:
         if request.POST.get('save_and_exit'):
             return redirect('plan_detail', plan_id=plan.id)
         elif current_index + 1 < len(groups):
-            request.session['is_edit'] = is_edit
             return redirect('exercise_form', group_id=groups[current_index + 1].id)
         else:
             return redirect('plan_detail', plan_id=plan.id)
