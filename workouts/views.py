@@ -433,7 +433,7 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         упражнений для каждого дня плана, и передаёт её в шаблон.
     """
 
-    plan = Plan.objects.annotate(likes_count = Count('liked_users'), user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id))).prefetch_related('groups__exercises').select_related('user')
+    plan = Plan.objects.annotate(likes_count = Count('liked_users', distinct=True), user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id))).prefetch_related('groups__exercises').select_related('user')
     plan = get_object_or_404(plan, pk=plan_id)
     if plan.user != request.user and not plan.is_public:
         logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
