@@ -282,8 +282,8 @@ class LogADayViewTest(TestCase):
 
         self.assertEqual(Log.objects.count(), 1)
 
-    def test_log_a_day_delete(self) -> None:
-        """Проверяет, что запись удаляется при статусе 'delete'."""
+    def test_log_delete(self) -> None:
+        """Проверяет, что метод удаляет запись."""
         Log.objects.create(
             user=self.user,
             date=date(2024, 1, 1),
@@ -293,11 +293,20 @@ class LogADayViewTest(TestCase):
             'day': 1,
             'month': 1,
             'year': 2024,
-            'status': 'delete'
         }
 
-        response = self.client.post(reverse('log_a_day'), data)
+        response = self.client.post(reverse('log_delete'), data)
 
+        self.assertEqual(Log.objects.count(), 0)
+
+    def test_log_delete_today(self) -> None:
+        """Проверяет, что без параметров удаляется запись за сегодня."""
+        Log.objects.create(
+            user=self.user,
+            date=date.today(),
+            status='done'
+        )
+        response = self.client.post(reverse('log_delete'))
         self.assertEqual(Log.objects.count(), 0)
 
 

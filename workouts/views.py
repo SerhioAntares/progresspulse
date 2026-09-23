@@ -700,10 +700,10 @@ def today_workout(request) -> HttpResponse:
 @login_required
 @require_POST
 def log_a_day(request) -> HttpResponse:
-    """Создаёт или удаляет запись о тренирововчном дне.
+    """Создаёт или обновляет запись о тренирововчном дне.
 
     POST:
-        Создаёт или удаляет запись об указанном тренировочном дне,
+        Создаёт или обновляет запись об указанном тренировочном дне,
         перенаправляет на страницу календаря.
 
     Возвращает:
@@ -718,50 +718,55 @@ def log_a_day(request) -> HttpResponse:
     year = request.POST.get('year')
     month = request.POST.get('month')
     status = request.POST.get('status')
-    if status not in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST, 'delete'):
+    if status not in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST):
         return HttpResponseBadRequest("Некорректный статус")
-    if not year:
-        year = date.today().year
-        link = reverse('activity_calendar')
-    else:
-        link = reverse('activity_calendar_by_date', kwargs={'year': int(year), 'month': int(month)})
-    if not month:
-        month = date.today().month
-    if not day:
-        day = date.today().day
     try:
-        date_to_log = date(int(year), int(month), int(day))
-    except ValueError:
+        year_int = int(year) if year else date.today().year
+        month_int = int(month) if month else date.today().month
+        day_int = int(day) if day else date.today().day
+        date_to_log = date(year_int, month_int, day_int)
+    except (ValueError, TypeError):
         return HttpResponseBadRequest("Некорректная дата")
 
-    if status in (LogStatus.DONE, LogStatus.PARTIAL, LogStatus.UNDONE, LogStatus.REST):
-        Log.objects.update_or_create(user = request.user, date = date_to_log, defaults={'status' : status})
-        messages.success(request, 'День отмечен')
-    elif status == 'delete':
-        Log.objects.filter(user=request.user, date=date_to_log).delete()
-        messages.success(request, 'Запись отменена')
+    if year:
+        link = reverse('activity_calendar_by_date', kwargs={'year': year_int, 'month': month_int})
+    else:
+        link = reverse('activity_calendar')
+
+    Log.objects.update_or_create(user = request.user, date = date_to_log, defaults={'status' : status})
+    messages.success(request, 'День отмечен')
     return redirect(link)
 
 @login_required
 @require_POST
-def log_delete(request, date_str: date | None = None) -> HttpResponse:
+def log_delete(request) -> HttpResponse:
     """Удаляет запись о тренировочном дне.
 
-    Аргументы:
-        date_str (date): дата
-
     POST:
-        Удаляет запись о тренировочном дне и перенаправляет на today_workout.
+        Если переданы day, month, year — удаляет запись за указанный день
+        и редиректит в календарь. Иначе — удаляет за сегодня и редиректит
+        на страницу today_workout.
 
     Возвращает:
-        redirect: today_workout
+        redirect: today_workout или activity_calendar_by_date
     """
 
-    if not date_str:
-        date_str = date.today()
-    Log.objects.filter(user = request.user, date = date_str).delete()
+    day = request.POST.get('day')
+    month = request.POST.get('month')
+    year = request.POST.get('year')
+
+    if day and month and year:
+        try:
+            date_to_delete = date(int(year), int(month), int(day))
+        except (ValueError, TypeError):
+            return HttpResponseBadRequest('Некорректная дата')
+        link = reverse('activity_calendar_by_date', kwargs={'year': int(year), 'month': int(month)})
+    else:
+        date_to_delete = date.today()
+        link = reverse('today_workout')
+    Log.objects.filter(user = request.user, date = date_to_delete).delete()
     messages.success(request, 'Запись отменена')
-    return redirect('today_workout')
+    return redirect(link)
 
 @login_required
 def activity_calendar(request, year: int | None = None, month: int | None = None) -> HttpResponse:

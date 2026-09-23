@@ -64,12 +64,18 @@
                 <button type="submit" name="status" value="undone" class="btn">Не выполнено</button>
                 <button type="submit" name="status" value="rest" class="btn">Отдых</button>
             </div>
-            {% if has_log %}
-                <div class="button-group">
-                    <button type="submit" name="status" value="delete" class="btn">Убрать отметку</button>
-                </div>
-            {% endif %}
         </form>
+        {% if has_log %}
+            <form method="post" action="{% url 'log_delete' %}">
+                <input type="hidden" name="day" value="{{ selected_day }}">
+                <input type="hidden" name="month" value="{{ month }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                {% csrf_token %}
+                <div class="button-group">
+                    <button type="submit" class="btn">Убрать отметку</button>
+                </div>
+            </form>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}
