@@ -324,7 +324,7 @@ class Log(models.Model):
     date = models.DateField(verbose_name='Дата')
     status = models.CharField(
         help_text='Устанавливается пользователем',
-        max_length=7, 
+        max_length=20, 
         choices=LogStatus.choices)
 
     class Meta:

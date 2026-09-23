@@ -109,9 +109,8 @@ def plan_list(request) -> HttpResponse:
     plans = plans.annotate(user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=request.user.id)))
     plans = plans.prefetch_related('groups__exercises')
     plans = list(plans)
-    plans.sort(key=lambda x: x.name)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
-    plans.sort(key=lambda x: order[x.status])
+    plans.sort(key=lambda x: (order[x.status], x.name))
     for plan in plans:
         plan.likes_counter = likes_counter(plan, request.user)
     return render(request, 'plan_list.html', {'plans': plans})
@@ -685,6 +684,9 @@ def today_workout(request) -> HttpResponse:
 
     Возвращает:
         render: today_workout.html с контекстом {'ex_to_do': ex_to_do, 'has_log': has_log}
+
+    Примечание:
+        ex_for_day вызывается для каждого активного плана. Это не N+1 так как prefetch работает.
     """
 
     ex_to_do = []
