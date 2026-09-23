@@ -9,7 +9,7 @@
 
 from django.shortcuts import render, redirect
 from workouts.forms import PlanForm, ExerciseFormSet, GroupFormSet
-from workouts.models import Plan, Group, Log, PlanStatus, LogStatus
+from workouts.models import Plan, Group, Log, PlanStatus, LogStatus, Exercise
 from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
@@ -584,7 +584,7 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
         у какого пользователя скопирован.
     """
 
-    original_plan = get_object_or_404(Plan, id=plan_id)
+    original_plan = get_object_or_404(Plan.objects.prefetch_related('groups__exercises'),id=plan_id)
     if original_plan.is_public or original_plan.user == request.user:
         new_plan = Plan.objects.create(
             name = original_plan.name,
@@ -595,8 +595,10 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
             start_date = None
         )
         messages.success(request, 'План скопирован в ваши планы')
+        new_groups = []
         for original_group in original_plan.groups.all():
-            new_group = new_plan.groups.create(
+            new_groups.append(Group(
+                plan=new_plan,
                 name=original_group.name,
                 monday=original_group.monday,
                 tuesday=original_group.tuesday,
@@ -605,15 +607,20 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
                 friday=original_group.friday,
                 saturday=original_group.saturday,
                 sunday=original_group.sunday
-            )
-        
+            ))
+        Group.objects.bulk_create(new_groups)
+        new_exercises = []
+        for i, original_group in enumerate(original_plan.groups.all()):
+            new_group = new_groups[i]
             for original_exercise in original_group.exercises.all():
-                new_group.exercises.create(
+                new_exercises.append(Exercise(
+                    group=new_group,
                     name=original_exercise.name,
                     unit=original_exercise.unit,
                     base_value=original_exercise.base_value,
                     progress=original_exercise.progress
-                )
+                ))
+        Exercise.objects.bulk_create(new_exercises)
 
         return redirect('plan_detail', plan_id = new_plan.id)
     else:
