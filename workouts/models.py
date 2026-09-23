@@ -58,7 +58,7 @@ class Plan(models.Model):
 
     name = models.CharField(max_length=50, verbose_name='Название')
     description = models.TextField(verbose_name='Описание')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана', db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана')
     progress = models.IntegerField(
         verbose_name='Процент ежедневного увеличения нагрузки', 
         help_text='Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.',
@@ -66,6 +66,11 @@ class Plan(models.Model):
     is_public = models.BooleanField(verbose_name='Опубликован', default=False)
     liked_users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['is_public', '-start_date']),
+        ]
 
     def __str__(self) -> str:
         return self.name
@@ -315,8 +320,8 @@ class Log(models.Model):
         Запись о статусе выполнения тренировки связана только с моделью пользователя.
     """
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь', db_index=True)
-    date = models.DateField(verbose_name='Дата', db_index=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь')
+    date = models.DateField(verbose_name='Дата')
     status = models.CharField(
         help_text='Устанавливается пользователем',
         max_length=7, 
