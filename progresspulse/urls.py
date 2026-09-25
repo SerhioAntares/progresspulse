@@ -24,6 +24,9 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
 
+    # API
+    path('api/', include('workouts.api_urls')),
+
     # Главная и велком страницы
     path('', workouts_views.index, name='home'),
     path('welcome/', workouts_views.welcome, name='welcome'),
