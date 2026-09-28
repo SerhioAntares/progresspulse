@@ -1,8 +1,10 @@
 """URL-маршруты для API."""
 from django.urls import path
-from workouts.views_api import PlanDetailView, PlanListView
+from workouts.views_api import PlanViewSet
+from rest_framework.routers import DefaultRouter
+router = DefaultRouter()
+router.register(r'plans', PlanViewSet, basename='plan')
 
 urlpatterns = [
-    path('plans/<int:pk>/', PlanDetailView.as_view(), name='plan-detail'),
-    path('plans/', PlanListView.as_view(), name='plan-list'),
-]
+    
+] + router.urls
