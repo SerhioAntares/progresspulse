@@ -1,12 +1,15 @@
 from rest_framework.viewsets import ReadOnlyModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
-from workouts.models import Plan
-from workouts.serializers import PlanDetailSerializer, PlanListSerializer
+from rest_framework.views import APIView
+from rest_framework import status
+from workouts.models import Plan, Log
+from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer
 from django.db.models import Count, Exists, OuterRef, Q, Value, BooleanField
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from datetime import date
 from drf_spectacular.utils import extend_schema
+
 
 class PlanViewSet(ReadOnlyModelViewSet):
 
@@ -53,3 +56,18 @@ class PlanViewSet(ReadOnlyModelViewSet):
                 amount_of_likes=Count('liked_users', distinct=True),
                 is_user_liked=is_user_liked
             ).prefetch_related('groups__exercises').select_related('user')
+
+class LogCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=LogStatusInputSerializer, responses=LogSerializer)
+    def post(self, request):
+        serializer = LogStatusInputSerializer(data = request.data)
+        if serializer.is_valid():
+            new_status = serializer.validated_data['status']
+            log_info = Log.objects.update_or_create(user = request.user, date = date.today(), defaults={'status' : new_status})
+            if log_info[1]:
+                return Response(LogSerializer(log_info[0]).data, status = status.HTTP_201_CREATED)
+            else:
+                return Response(LogSerializer(log_info[0]).data, status = status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

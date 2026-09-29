@@ -1,5 +1,6 @@
-from workouts.models import Exercise, Group, Plan
+from workouts.models import Exercise, Group, Plan, Log
 from rest_framework import serializers
+from workouts.models import LogStatus
 
 class ExerciseSerializer(serializers.ModelSerializer):
     
@@ -34,3 +35,11 @@ class PlanDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
         fields = ['id', 'name', 'description', 'user_name', 'progress', 'is_public', 'amount_of_likes', 'plan_status', 'is_user_liked', 'groups']
+
+class LogStatusInputSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=LogStatus.choices)
+
+class LogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Log
+        fields = ['id', 'date', 'status']
