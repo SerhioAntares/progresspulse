@@ -3,12 +3,13 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework import status
-from workouts.models import Plan, Log
-from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer
+from workouts.models import Plan, Log, PlanStatus
+from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer, TodaySerializer
 from django.db.models import Count, Exists, OuterRef, Q, Value, BooleanField
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from datetime import date
 from drf_spectacular.utils import extend_schema
+from workouts.services import ex_for_day
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
@@ -71,3 +72,21 @@ class LogCreateView(APIView):
             else:
                 return Response(LogSerializer(log_info[0]).data, status = status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class TodayWorkoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=TodaySerializer)
+    def get(self, request):
+        today = date.today()
+        plans = request.user.plans.prefetch_related('groups__exercises')
+        ex_to_do = []
+        for plan in plans:
+            if plan.status == PlanStatus.ACTIVE:
+                for ex, value in ex_for_day(plan, (today - plan.start_date).days, today.weekday()).items():
+                    if value is not None:
+                        ex_to_do.append({'name': ex[0], 'value': value})
+        has_log = Log.objects.filter(user=request.user, date=today).exists()
+        data = {'has_log': has_log, 'exercises': ex_to_do}
+        return Response(TodaySerializer(instance=data).data)
+

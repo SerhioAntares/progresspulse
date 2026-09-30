@@ -43,3 +43,11 @@ class LogSerializer(serializers.ModelSerializer):
     class Meta:
         model = Log
         fields = ['id', 'date', 'status']
+
+class ExerciseTodaySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    value = serializers.CharField()
+
+class TodaySerializer(serializers.Serializer):
+    exercises = ExerciseTodaySerializer(many=True)
+    has_log = serializers.BooleanField()
