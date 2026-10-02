@@ -3,13 +3,14 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework.views import APIView
 from rest_framework import status
-from workouts.models import Plan, Log, PlanStatus
-from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer, TodaySerializer
+from workouts.models import Plan, Log, PlanStatus, LogStatus
+from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer, TodaySerializer, ActivityQuerySerializer, ActivityCalendarSerializer
 from django.db.models import Count, Exists, OuterRef, Q, Value, BooleanField
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from datetime import date
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiParameter
 from workouts.services import ex_for_day
+from calendar import Calendar
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
@@ -89,4 +90,36 @@ class TodayWorkoutView(APIView):
         has_log = Log.objects.filter(user=request.user, date=today).exists()
         data = {'has_log': has_log, 'exercises': ex_to_do}
         return Response(TodaySerializer(instance=data).data)
+
+class ActivityCalendarView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+    parameters=[
+        OpenApiParameter(name='year', type=int, required=False, description='Год'),
+        OpenApiParameter(name='month', type=int, required=False, description='Месяц (1-12)'),
+    ],
+    responses=ActivityCalendarSerializer,
+    )
+
+    def get(self, request):
+        serializer = ActivityQuerySerializer(data=request.query_params)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=400)
+        
+        year = serializer.validated_data.get('year', date.today().year)
+        month = serializer.validated_data.get('month', date.today().month)
+        data = {'year': year, 'month': month}
+        logs_queryset = Log.objects.filter(user = request.user, date__year = year, date__month = month)
+        logs_by_date = {log.date: log.status for log in logs_queryset}
+        days_of_month = Calendar().itermonthdays(year, month)
+        days = []
+        for day in days_of_month:
+            if day:
+                if logs_by_date.get(date(year, month, day)):
+                    days.append({'day': day, 'status': logs_by_date.get(date(year, month, day))})
+                else:
+                    days.append({'day': day, 'status': None})
+        data['days'] = days
+        return Response(ActivityCalendarSerializer(instance=data).data)
 

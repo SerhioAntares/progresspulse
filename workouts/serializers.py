@@ -1,4 +1,4 @@
-from workouts.models import Exercise, Group, Plan, Log
+from workouts.models import Exercise, Group, Plan, Log, LogStatus
 from rest_framework import serializers
 from workouts.models import LogStatus
 
@@ -51,3 +51,16 @@ class ExerciseTodaySerializer(serializers.Serializer):
 class TodaySerializer(serializers.Serializer):
     exercises = ExerciseTodaySerializer(many=True)
     has_log = serializers.BooleanField()
+
+class ActivityQuerySerializer(serializers.Serializer):
+    year = serializers.IntegerField(min_value=1, max_value=9999, required=False)
+    month = serializers.IntegerField(min_value=1, max_value=12, required=False)
+
+class DayLogSerializer(serializers.Serializer):
+    day = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=LogStatus.choices, allow_null=True)
+
+class ActivityCalendarSerializer(serializers.Serializer):
+    year = serializers.IntegerField()
+    month = serializers.IntegerField()
+    days = DayLogSerializer(many=True)
