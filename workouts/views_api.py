@@ -40,7 +40,7 @@ class PlanViewSet(ReadOnlyModelViewSet):
             return Plan.objects.filter(user=user).annotate(
                 amount_of_likes=Count('liked_users', distinct=True),
                 is_user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=user.id))
-            ).select_related('user')
+            ).select_related('user').order_by('id')
         elif self.action == 'retrieve':
             if user.is_authenticated:
                 visibility_filter = Q(is_public=True) | Q(user=user)
@@ -51,13 +51,13 @@ class PlanViewSet(ReadOnlyModelViewSet):
             return Plan.objects.filter(visibility_filter).annotate(
                 amount_of_likes=Count('liked_users', distinct=True),
                 is_user_liked=is_user_liked
-            ).prefetch_related('groups__exercises').select_related('user')
+            ).prefetch_related('groups__exercises').select_related('user').order_by('id')
         elif self.action == 'activate':
             is_user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=user.id))
             return Plan.objects.filter(user=user).annotate(
                 amount_of_likes=Count('liked_users', distinct=True),
                 is_user_liked=is_user_liked
-            ).prefetch_related('groups__exercises').select_related('user')
+            ).prefetch_related('groups__exercises').select_related('user').order_by('id')
 
 class LogCreateView(APIView):
     permission_classes = [IsAuthenticated]
