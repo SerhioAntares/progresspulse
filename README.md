@@ -291,8 +291,8 @@ ProgressPulse/
 - **Модели** — `workouts/tests/test_models.py`
 - **Валидаторы** — `workouts/tests/test_validators.py`
 - **Вьюхи** — `workouts/tests/test_views.py`
-- **Формы** — `workouts/tests/test_forms.py`
-- **REST API** — `workouts/tests/test_api.py` (21 тест)
+- **Сервисы** — `workouts/tests/test_services.py`
+- **REST API** — `workouts/tests/test_api.py`
 
 Запуск всех тестов:
 
