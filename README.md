@@ -11,12 +11,13 @@
 ### Бэкенд
 - Python 3.12
 - Django 6.0.3
+- Django REST Framework
 - PostgreSQL 18
 - Gunicorn
 
 ### Инструменты
 - python-decouple (управление секретами)
-- drf-spectacular (документация API)
+- drf-spectacular (OpenAPI / Swagger)
 - Docker & Docker Compose
 
 ### Фронтенд
@@ -29,6 +30,7 @@
 - 📊 Автоматический расчет нагрузки упражнений для каждого дня
 - 📅 Календарь активности с отметками о выполнении
 - ❤️ Система лайков для публичных планов
+- 📱 REST API для мобильных клиентов (6 эндпоинтов)
 
 ## 🏗️ Архитектура
 
@@ -44,15 +46,19 @@ ProgressPulse/
 ├── workouts/                    # Основное приложение тренировок
 │   ├── migrations/              # Миграции базы данных
 │   ├── templatetags/            # Пользовательские теги шаблонов
+│   ├── tests/                   # Тесты приложения
 │   ├── __init__.py
 │   ├── admin.py                 # Настройки административной панели
 │   ├── apps.py                  # Конфигурация приложения
 │   ├── constants.py             # Константы и вспомогательные функции
 │   ├── forms.py                 # Формы для работы с данными
 │   ├── models.py                # Модели (Plan, Group, Exercise, Log)
-│   ├── tests/                   # Тесты приложения
+│   ├── serializers.py           # Сериализаторы DRF
+│   ├── services.py              # Бизнес-логика (ex_for_day, format_unit)
 │   ├── validators.py            # Пользовательские валидаторы
-│   └── views.py                 # Представления
+│   ├── views.py                 # HTML-представления
+│   ├── views_api.py             # REST API представления
+│   └── api_urls.py              # URL-маршруты API
 │
 ├── templates/                   # Общие HTML-шаблоны
 ├── static/                      # Общие статические файлы
@@ -280,32 +286,94 @@ ProgressPulse/
 
 ## 🧪 Тестирование
 
-Проект покрыт тестами для моделей, представлений и валидаторов. Для запуска всех тестов выполните следующую команду:
+Проект покрыт 57 тестами:
+
+- **Модели** — `workouts/tests/test_models.py`
+- **Валидаторы** — `workouts/tests/test_validators.py`
+- **Вьюхи** — `workouts/tests/test_views.py`
+- **Формы** — `workouts/tests/test_forms.py`
+- **REST API** — `workouts/tests/test_api.py` (21 тест)
+
+Запуск всех тестов:
 
 ```bash
 python manage.py test
 ```
+Запуск только тестов API:
 
-## 📖 API Документация
+```bash
+python manage.py test workouts.tests.test_api
+```
 
-После запуска проекта документация API доступна по адресу:
 
-- **Swagger UI:** `/api/docs/`
-- **OpenAPI схема:** `/api/schema/`
+## 📡 API
 
+REST API реализован на Django REST Framework. Документация — Swagger UI:
+
+- **Swagger UI:** [https://progresspulse.ru/api/docs/](https://progresspulse.ru/api/docs/)
+- **OpenAPI schema:** [https://progresspulse.ru/api/schema/](https://progresspulse.ru/api/schema/)
+
+### Эндпоинты
+
+| Метод | URL | Описание | Доступ |
+|-------|-----|----------|--------|
+| GET   | `/api/plans/`                        | Список своих планов (с пагинацией)             | Авторизованные |
+| GET   | `/api/plans/{id}/`                   | Детали плана с группами и упражнениями         | Публичные — всем, приватные — владельцу |
+| POST  | `/api/plans/{id}/activate/`          | Активация плана                                | Владелец плана |
+| POST  | `/api/logs/`                         | Отметка тренировки на сегодня                  | Авторизованные |
+| GET   | `/api/today/`                        | Упражнения на сегодня по всем активным планам  | Авторизованные |
+| GET   | `/api/activity-calendar/`            | Прогресс за месяц (календарь активности)       | Авторизованные |
+
+### Аутентификация
+
+- **Session-based** (cookie). CSRF-токен обязателен для POST-запросов.
+- **Permissions**: `IsAuthenticated` для приватных эндпоинтов, `IsAuthenticatedOrReadOnly` для деталей плана.
+- **Безопасность**: чужие приватные ресурсы возвращают **404** (существование не раскрывается).
+
+### Пример запроса
+
+```bash
+curl -X POST https://progresspulse.ru/api/logs/ \
+  -H "Content-Type: application/json" \
+  -b "sessionid=..." \
+  -H "X-CSRFToken: ..." \
+  -d '{"status": "done"}'
+```
+
+### Пример ответа
+
+```json
+{"id": 42, "date": "2026-10-05", "status": "done"}
+```
 
 ## 📋 Статус проекта
 
+### Функционал
 ✅ Проект полностью готов к использованию  
-✅ Функционал реализован и протестирован  
+✅ HTML-интерфейс и REST API реализованы  
+✅ 6 API-эндпоинтов с документацией Swagger  
+✅ Система прогрессии нагрузки и календарь активности  
+
+### Качество кода
 ✅ Код соответствует PEP8  
-✅ Тесты написаны (36 тестов)  
+✅ 57 тестов (модели, вьюхи, формы, валидаторы, API)  
 ✅ Логирование настроено  
-✅ Документация API настроена (Swagger)  
+
+### База данных и производительность
+✅ Оптимизированы запросы к БД (устранены N+1)  
+✅ Уникальность записей на уровне БД (`UniqueConstraint`)  
+✅ Индексы для частых запросов  
+
+### Безопасность
+✅ CSRF-защита на всех изменяющих эндпоинтах  
+✅ Проверка прав доступа (permissions)  
+✅ Чужие приватные ресурсы возвращают 404  
+
+### Инфраструктура
 ✅ Проект контейнеризирован (Docker)  
 ✅ Проект задеплоен на VPS (`progresspulse.ru`)  
-✅ CI/CD настроен через GitHub Actions
-✅ Оптимизированы запросы к БД (устранены N+1)
+✅ CI/CD настроен через GitHub Actions  
+✅ Резервное копирование БД (cron)
 
 ## 👥 Контакты
 
