@@ -1,3 +1,5 @@
+"""Вьюхи для API."""
+
 from rest_framework.viewsets import ReadOnlyModelViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -14,7 +16,22 @@ from calendar import Calendar
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
+    """ViewSet для работы с тренировочными планами.
 
+    Реализует действия:
+        list: список планов текущего пользователя (PlanListSerializer).
+        retrieve: подробный просмотр плана с группами и упражнениями
+            (PlanDetailSerializer).
+        activate: активация плана владельцем (POST).
+
+    Permissions:
+        list и activate: только авторизованные.
+        retrieve: чтение всем, запись владельцу.
+
+    Примечание:
+        Чужие приватные планы возвращают 404, чтобы не раскрывать
+        их существование.
+    """
     def get_serializer_class(self):
         if self.action == 'list':
             return PlanListSerializer
@@ -29,12 +46,27 @@ class PlanViewSet(ReadOnlyModelViewSet):
     @extend_schema(request=None, responses=PlanDetailSerializer)
     @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated])
     def activate(self, request, pk=None):
+        """Активирует план.
+
+        Доступно только владельцу плана. Дата старта плана меняется на сегодняшнюю.
+
+        Возвращает:
+            Response: JSON подробный просмотр плана.
+
+        Исключения:
+            Http404: если план не найден или не принадлежит пользователю.
+        """
         plan = self.get_object()
         plan.start_date = date.today()
         plan.save()
         return Response(PlanDetailSerializer(plan).data)
     
     def get_queryset(self):
+        """Возвращает queryset в зависимости от действия.
+
+        Для 'list' — список планов пользователя.
+        Для 'retrieve' и 'activate' — подробный просмотр плана.
+        """
         user = self.request.user
         if self.action == 'list':
             return Plan.objects.filter(user=user).annotate(
@@ -60,6 +92,17 @@ class PlanViewSet(ReadOnlyModelViewSet):
             ).prefetch_related('groups__exercises').select_related('user').order_by('id')
 
 class LogCreateView(APIView):
+    """Создаёт или обновляет запись о тренировке на сегодня.
+
+    POST:
+        Проверяет, что статус валидный, создаёт или обновляет о тренировке на сегодня.
+
+    Возвращает:
+        Response: JSON созданной записи (201), обновлённой записи (200) или ошибка валидации (400).
+
+    Исключения:
+        ValidationError: если указан некорректный статус.
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(request=LogStatusInputSerializer, responses=LogSerializer)
@@ -75,6 +118,15 @@ class LogCreateView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class TodayWorkoutView(APIView):
+    """Показывает тренировку на сегодня.
+
+    GET:
+        Из всех активных планов выбирает упражнений которые выполняются 
+        сегодня и для каждого определяет количество повторений или времени.
+
+    Возвращает:
+        Response: JSON список упражнений на сегодня (200).
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=TodaySerializer)
@@ -92,6 +144,14 @@ class TodayWorkoutView(APIView):
         return Response(TodaySerializer(instance=data).data)
 
 class ActivityCalendarView(APIView):
+    """Показывает календарь активности.
+
+    GET:
+        Возвращает все дни заданного месяца, для каждого — статус или null.
+
+    Возвращает:
+        Response: JSON список записей о тренировках для каждого дня (200).
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
