@@ -1,3 +1,5 @@
+"""Сериализаторы для API."""
+
 from workouts.models import Exercise, Group, Plan, Log, LogStatus
 from rest_framework import serializers
 from workouts.models import LogStatus
