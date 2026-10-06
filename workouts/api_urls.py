@@ -1,4 +1,5 @@
 """URL-маршруты для API."""
+
 from django.urls import path
 from workouts.views_api import PlanViewSet, LogCreateView, TodayWorkoutView, ActivityCalendarView
 from rest_framework.routers import DefaultRouter
