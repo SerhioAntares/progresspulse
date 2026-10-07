@@ -32,6 +32,10 @@ class PlanViewSet(ReadOnlyModelViewSet):
         Чужие приватные планы возвращают 404, чтобы не раскрывать
         их существование.
     """
+    # queryset нужен для генерации схемы Swagger (drf-spectacular).
+    # Реальная фильтрация — в get_queryset().
+    queryset = Plan.objects.all()
+
     def get_serializer_class(self):
         if self.action == 'list':
             return PlanListSerializer
