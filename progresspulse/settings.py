@@ -5,6 +5,7 @@
 шаблонов и аутентификации. Основные настройки загружаются из .env.
 """
 import os
+import sys
 from pathlib import Path
 from decouple import config
 from logging.handlers import RotatingFileHandler
@@ -235,7 +236,7 @@ INTERNAL_IPS = [
 # НАСТРОЙКИ БЕЗОПАСНОСТИ (только для продакшна)
 # ============================================
 
-if not DEBUG:
+if not DEBUG and 'test' not in sys.argv:
     # Редирект HTTP -> HTTPS на уровне Django
     SECURE_SSL_REDIRECT = True
 
