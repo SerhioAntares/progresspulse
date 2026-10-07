@@ -230,3 +230,26 @@ INTERNAL_IPS = [
     '127.0.0.1',
     'localhost',
 ]
+
+# ============================================
+# НАСТРОЙКИ БЕЗОПАСНОСТИ (только для продакшна)
+# ============================================
+
+if not DEBUG:
+    # Редирект HTTP -> HTTPS на уровне Django
+    SECURE_SSL_REDIRECT = True
+
+    # Cookie только по HTTPS
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    # HSTS: браузер запоминает, что сайт только по HTTPS
+    # 31536000 секунд = 1 год
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+    # Дополнительные заголовки безопасности
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_BROWSER_XSS_FILTER = True
+    X_FRAME_OPTIONS = 'DENY'
