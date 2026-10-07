@@ -71,6 +71,7 @@ class Plan(models.Model):
         indexes = [
             models.Index(fields=['is_public', '-start_date']),
         ]
+        ordering = ['id']
 
     def __str__(self) -> str:
         return self.name
