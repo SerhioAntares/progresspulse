@@ -39,7 +39,7 @@ urlpatterns = [
     # CRUD операции с планами тренировок
     path('create/', workouts_views.plan_create, name='plan_create'),
     path('plans/', workouts_views.plan_list, name='plans'),
-    path('plans/top', workouts_views.plans_top, name='plans_top'),
+    path('plans/top/', workouts_views.plans_top, name='plans_top'),
     path('plans/<int:plan_id>/', workouts_views.plan_detail, name='plan_detail'),
     path('plans/<int:plan_id>/edit/', workouts_views.plan_edit, name='plan_edit'),
     path('plans/<int:plan_id>/groups/', workouts_views.group_form, name='group_form'),
