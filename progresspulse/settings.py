@@ -237,6 +237,9 @@ INTERNAL_IPS = [
 # ============================================
 
 if not DEBUG and 'test' not in sys.argv:
+    # Доверяем заголовку X-Forwarded-Proto от Nginx
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
     # Редирект HTTP -> HTTPS на уровне Django
     SECURE_SSL_REDIRECT = True
 
