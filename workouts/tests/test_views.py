@@ -99,6 +99,66 @@ class PlanEditViewTest(TestCase):
         messages = get_messages(response.wsgi_request)
         self.assertTrue(any('План не является вашим' in str(m) for m in messages))
 
+    def test_cannot_edit_other_users_exercise_via_post(self) -> None:
+        """Проверяет, что пользователь не может отредактировать 
+        чужие упражнения, если изменит скрытое поле id в формсете.
+
+        Примечание:
+        INITIAL_FORMS='1' важен: без него формсет считает форму
+        новой и игнорирует чужой id, из-за чего тест перестаёт
+        ловить регрессию."""
+        
+        self.group = Group.objects.create(
+            name = 'Group', 
+            plan = self.plan, 
+            monday = True,
+            tuesday = True,
+            wednesday = True,
+            thursday = True,
+            friday = True,
+            saturday = True,
+            sunday = True)
+        self.other_plan = Plan.objects.create(
+            name='Test Plan2',
+            description='Test Description',
+            user=self.other_user,
+            progress=10,
+            is_public=True
+        )
+        self.other_group = Group.objects.create(
+            name = 'OtherGroup', 
+            plan = self.other_plan, 
+            monday = True,
+            tuesday = True,
+            wednesday = True,
+            thursday = True,
+            friday = True,
+            saturday = True,
+            sunday = True)
+        self.victim_exercise = Exercise.objects.create(
+            name = 'TestEx', 
+            unit = 'reps',
+            base_value = 10, 
+            progress = 5, 
+            group = self.other_group)
+        data = {
+            'form-TOTAL_FORMS': '1',
+            'form-INITIAL_FORMS': '1',
+            'form-MIN_NUM_FORMS': '0',
+            'form-MAX_NUM_FORMS': '1000',
+            'form-0-id': self.victim_exercise.id,   # подставляем чужой id
+            'form-0-name': 'Hacked',
+            'form-0-base_value': '99',
+            'form-0-progress': '13',
+            'form-0-unit': 'reps'}
+        response = self.client.post(reverse('exercise_form', kwargs={'group_id': self.group.id}), data)
+        self.victim_exercise.refresh_from_db()
+        self.assertIn(response.status_code, [200, 302])
+        self.assertEqual(self.victim_exercise.name, 'TestEx')
+        self.assertEqual(self.victim_exercise.base_value, 10)
+        self.assertEqual(self.victim_exercise.group_id, self.other_group.id)
+        self.assertTrue(Exercise.objects.filter(id=self.victim_exercise.id).exists())
+
 
 class PlanListViewTest(TestCase):
     """Тесты для списка планов."""

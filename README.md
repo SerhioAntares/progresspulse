@@ -286,7 +286,7 @@ ProgressPulse/
 
 ## 🧪 Тестирование
 
-Проект покрыт 57 тестами:
+Проект покрыт 58 тестами:
 
 - **Модели** — `workouts/tests/test_models.py`
 - **Валидаторы** — `workouts/tests/test_validators.py`
