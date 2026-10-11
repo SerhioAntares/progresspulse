@@ -4,6 +4,7 @@ from django import template
 
 register = template.Library()
 
+
 @register.filter
 def get_item(dictionary, key):
     """
@@ -17,8 +18,8 @@ def get_item(dictionary, key):
         str: значение по ключу или пустая строка, если ключ не найден
     """
     if dictionary is None:
-        return ''
+        return ""
     if not isinstance(dictionary, dict):
-        return ''
-    result = dictionary.get(key, '')
+        return ""
+    result = dictionary.get(key, "")
     return result

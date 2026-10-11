@@ -8,27 +8,31 @@
 """
 
 from django import forms
-from workouts.models import Plan, Group, Exercise
-from django.forms import modelformset_factory, inlineformset_factory
-from django.core.validators import MinValueValidator, MaxValueValidator
-from workouts.validators import validate_no_special_chars, validate_no_forbidden_words
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.forms import inlineformset_factory, modelformset_factory
+
 from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
+from workouts.models import Exercise, Group, Plan
+from workouts.validators import validate_no_forbidden_words, validate_no_special_chars
+
 
 class UniqueEmailMixin:
     """Миксин для проверки уникальности email."""
+
     def clean_email(self) -> str:
-        email = self.cleaned_data.get('email')
+        email = self.cleaned_data.get("email")
         if not email:
             return email
         users_with_same_email = get_user_model().objects.filter(email__iexact=email)
         if self.instance and self.instance.id:
             users_with_same_email = users_with_same_email.exclude(pk=self.instance.pk)
         if users_with_same_email.exists():
-            raise ValidationError('Пользователь с таким email уже существует')
+            raise ValidationError("Пользователь с таким email уже существует")
         return email
+
 
 class ProfileEditForm(UniqueEmailMixin, forms.ModelForm):
     """Форма для редактирования профиля пользователя.
@@ -42,8 +46,9 @@ class ProfileEditForm(UniqueEmailMixin, forms.ModelForm):
 
     class Meta:
         model = get_user_model()
-        fields = ['email']
-        
+        fields = ["email"]
+
+
 class RegistrationForm(UniqueEmailMixin, UserCreationForm):
     """Форма регистрации пользователя.
 
@@ -58,21 +63,22 @@ class RegistrationForm(UniqueEmailMixin, UserCreationForm):
     """
 
     username = forms.CharField(
-        label='Имя пользователя',
+        label="Имя пользователя",
         max_length=150,
         validators=[validate_no_special_chars, validate_no_forbidden_words],
-        help_text='Обязательное поле. Не более 150 символов. Только буквы, цифры и символы @/./+/-/_'
+        help_text="Обязательное поле. Не более 150 символов. Только буквы, цифры и символы @/./+/-/_",
     )
 
     password1 = forms.CharField(
-        label='Пароль',
+        label="Пароль",
         widget=forms.PasswordInput,
-        help_text='Придумайте надежный пароль (минимум 8 символов).'
+        help_text="Придумайте надежный пароль (минимум 8 символов).",
     )
 
     class Meta:
         model = get_user_model()
-        fields = ['username', 'email', 'password1', 'password2']
+        fields = ["username", "email", "password1", "password2"]
+
 
 class PlanForm(forms.ModelForm):
     """Форма создания тренировочного плана.
@@ -84,28 +90,29 @@ class PlanForm(forms.ModelForm):
     """
 
     progress = forms.IntegerField(
-        label='Процент ежедневного увеличения нагрузки',
+        label="Процент ежедневного увеличения нагрузки",
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        widget=forms.NumberInput(attrs={'min': 0, 'max': 100, 'step': 1}),
-        help_text='от 0 до 100'
+        widget=forms.NumberInput(attrs={"min": 0, "max": 100, "step": 1}),
+        help_text="от 0 до 100",
     )
 
     name = forms.CharField(
-        label='Название',
+        label="Название",
         validators=[validate_no_special_chars, validate_no_forbidden_words],
-        error_messages={'required': 'Введите название плана'}
+        error_messages={"required": "Введите название плана"},
     )
 
     description = forms.CharField(
-        label='Описание',
+        label="Описание",
         widget=forms.Textarea,
         validators=[validate_no_special_chars, validate_no_forbidden_words],
-        required=False
+        required=False,
     )
 
     class Meta:
         model = Plan
-        fields = ['name', 'progress', 'description']
+        fields = ["name", "progress", "description"]
+
 
 class GroupForm(forms.ModelForm):
     """Форма создания комплекса упражнений.
@@ -122,16 +129,26 @@ class GroupForm(forms.ModelForm):
     """
 
     name = forms.CharField(
-        label='Название',
-        widget=forms.TextInput(attrs={'required': True}),
+        label="Название",
+        widget=forms.TextInput(attrs={"required": True}),
         validators=[validate_no_special_chars, validate_no_forbidden_words],
-        error_messages={'required': 'Введите название комплекса'}
+        error_messages={"required": "Введите название комплекса"},
     )
-    
+
     class Meta:
         model = Group
-        fields = ['name', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
-    
+        fields = [
+            "name",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ]
+
+
 class ExerciseForm(forms.ModelForm):
     """Форма создания упражнения.
 
@@ -144,47 +161,55 @@ class ExerciseForm(forms.ModelForm):
 
     name = forms.CharField(
         required=True,
-        label='Название',
+        label="Название",
         max_length=50,
-        widget=forms.TextInput(attrs={'required': True}),
+        widget=forms.TextInput(attrs={"required": True}),
         validators=[validate_no_special_chars, validate_no_forbidden_words],
-        error_messages={'required': 'Введите название упражнения', 'max_length': 'Название не может быть длиннее 50 символов'}
+        error_messages={
+            "required": "Введите название упражнения",
+            "max_length": "Название не может быть длиннее 50 символов",
+        },
     )
 
     base_value = forms.IntegerField(
         required=True,
-        label='Базовое значение',
-        widget=forms.NumberInput(attrs={'required': True, 'min': 1, 'max': 10000}),
+        label="Базовое значение",
+        widget=forms.NumberInput(attrs={"required": True, "min": 1, "max": 10000}),
         validators=[MinValueValidator(1), MaxValueValidator(10000)],
-        error_messages={'required': 'Введите базовое значение', 'invalid': 'Введите число'}
+        error_messages={
+            "required": "Введите базовое значение",
+            "invalid": "Введите число",
+        },
     )
 
     progress = forms.IntegerField(
         required=True,
-        label='Процент увеличения нагрузки',
-        widget=forms.NumberInput(attrs={'required': True, 'min': 0, 'max': 100, 'step': '1'}),
+        label="Процент увеличения нагрузки",
+        widget=forms.NumberInput(attrs={"required": True, "min": 0, "max": 100, "step": "1"}),
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        error_messages={'required': 'Введите процент увеличения'}
+        error_messages={"required": "Введите процент увеличения"},
     )
 
     class Meta:
         model = Exercise
-        fields = ['name', 'unit', 'base_value', 'progress']
+        fields = ["name", "unit", "base_value", "progress"]
+
 
 ExerciseFormSet = modelformset_factory(
     Exercise,
     form=ExerciseForm,
     extra=MAX_EXERCISES_PER_GROUP,
     max_num=MAX_EXERCISES_PER_GROUP,
-    can_delete=False
+    can_delete=False,
 )
 """Формсет для управления упражнениями в группе."""
 
 GroupFormSet = inlineformset_factory(
-    Plan, Group,
+    Plan,
+    Group,
     form=GroupForm,
     extra=MAX_GROUPS_PER_PLAN,
     max_num=MAX_GROUPS_PER_PLAN,
-    can_delete=False
+    can_delete=False,
 )
 """Формсет для управления комплексами в плане."""

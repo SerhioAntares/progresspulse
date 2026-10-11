@@ -64,7 +64,7 @@
                 visibleGroups++;
             }
         };
-        
+
         document.getElementById('remove-group').onclick = () => {
             const visibleBlocks = Array.from(document.querySelectorAll('.group-block:not(.hidden)'));
             if (visibleBlocks.length > 1) {
@@ -110,7 +110,7 @@
             // Проверяем, есть ли ошибки в форме
             const hasErrors = {{ formset.errors|yesno:"true,false" }};
             const postData = {{ post_data|safe }};
-            
+
             // Только если есть ошибки
             if (hasErrors) {
                 // Показываем все формы, которые были заполнены
@@ -120,9 +120,9 @@
                         filledGroups++;
                     }
                 }
-                
+
                 if (filledGroups === 0) filledGroups = 1;
-                
+
                 for (let i = 0; i < filledGroups; i++) {
                     const block = document.getElementById('group-' + i);
                     if (block) {
@@ -130,7 +130,7 @@
                         block.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
                     }
                 }
-                
+
                 // Заполняем поля
                 document.querySelectorAll('.group-block input[type="text"]').forEach(input => {
                     const name = input.getAttribute('name');
@@ -138,7 +138,7 @@
                         input.value = postData[name];
                     }
                 });
-                
+
                 document.querySelectorAll('.group-block input[type="checkbox"]').forEach(checkbox => {
                     const name = checkbox.getAttribute('name');
                     if (postData[name]) {

@@ -55,14 +55,14 @@
             const hiddenBlocks = Array.from(document.querySelectorAll('.group-block.hidden'));
             if (hiddenBlocks.length > 0) {
                 const firstHidden = hiddenBlocks[0];
-                
+
                 // Включаем поля
                 firstHidden.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
-                
+
                 // Устанавливаем прогресс
                 const progressField = firstHidden.querySelector('input[name$="-progress"]');
                 if (progressField) progressField.value = planProgress;
-                
+
                 firstHidden.classList.remove('hidden');
             }
         };
@@ -71,7 +71,7 @@
             const visibleBlocks = Array.from(document.querySelectorAll('.group-block:not(.hidden)'));
             if (visibleBlocks.length > 1) {
                 const lastBlock = visibleBlocks[visibleBlocks.length - 1];
-                
+
                 // Очищаем и отключаем поля
                 const inputs = lastBlock.querySelectorAll('input, select, textarea');
                 inputs.forEach(input => {
@@ -84,7 +84,7 @@
                     }
                     input.disabled = true;
                 });
-                
+
                 lastBlock.classList.add('hidden');
             }
         };
@@ -97,7 +97,7 @@
                     field.disabled = true;
                 });
             });
-            
+
             // Заполняем прогресс
             document.querySelectorAll('input[name$="-progress"]').forEach(input => {
                 if (!input.value || input.value === '') {
@@ -123,7 +123,7 @@
         // Проверяем, есть ли ошибки в форме
         const hasErrors = {{ formset.errors|yesno:"true,false" }};
         const postData = {{ post_data|safe }};
-        
+
         // Только если есть ошибки
         if (hasErrors) {
             // Показываем все формы, которые были заполнены
@@ -133,9 +133,9 @@
                     filledForms++;
                 }
             }
-            
+
             if (filledForms === 0) filledForms = 1;
-            
+
             for (let i = 0; i < filledForms; i++) {
                 const block = document.getElementById('group-' + i);
                 if (block) {
@@ -143,7 +143,7 @@
                     block.querySelectorAll('input, select, textarea').forEach(f => f.disabled = false);
                 }
             }
-            
+
             // Заполняем поля
             document.querySelectorAll('.group-block input[type="text"]').forEach(input => {
                 const name = input.getAttribute('name');
@@ -151,7 +151,7 @@
                     input.value = postData[name];
                 }
             });
-            
+
             // Заполняем select (единицы измерения)
             document.querySelectorAll('.group-block select').forEach(select => {
                 const name = select.getAttribute('name');
@@ -159,7 +159,7 @@
                     select.value = postData[name];
                 }
             });
-            
+
             // Заполняем прогресс
             document.querySelectorAll('.group-block input[name$="-progress"]').forEach(input => {
                 const name = input.getAttribute('name');

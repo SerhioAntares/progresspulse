@@ -5,25 +5,47 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0012_alter_log_date'),
+        ("workouts", "0012_alter_log_date"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='exercise',
-            name='base_value',
-            field=models.IntegerField(help_text='Стартовое значение для первого дня плана', validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(10000)], verbose_name='Базовое значение'),
+            model_name="exercise",
+            name="base_value",
+            field=models.IntegerField(
+                help_text="Стартовое значение для первого дня плана",
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(10000),
+                ],
+                verbose_name="Базовое значение",
+            ),
         ),
         migrations.AlterField(
-            model_name='log',
-            name='status',
-            field=models.CharField(choices=[('done', 'Выполнено'), ('partial', 'Частично'), ('undone', 'Не выполнено'), ('rest', 'Отдых')], help_text='Устанавливается пользователем', max_length=7),
+            model_name="log",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("done", "Выполнено"),
+                    ("partial", "Частично"),
+                    ("undone", "Не выполнено"),
+                    ("rest", "Отдых"),
+                ],
+                help_text="Устанавливается пользователем",
+                max_length=7,
+            ),
         ),
         migrations.AlterField(
-            model_name='plan',
-            name='progress',
-            field=models.IntegerField(help_text='Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.', validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(100)], verbose_name='Процент ежедневного увеличения нагрузки'),
+            model_name="plan",
+            name="progress",
+            field=models.IntegerField(
+                help_text="Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.",
+                validators=[
+                    django.core.validators.MinValueValidator(0),
+                    django.core.validators.MaxValueValidator(100),
+                ],
+                verbose_name="Процент ежедневного увеличения нагрузки",
+            ),
         ),
     ]

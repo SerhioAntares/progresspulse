@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0011_alter_exercise_base_value_alter_exercise_progress'),
+        ("workouts", "0011_alter_exercise_base_value_alter_exercise_progress"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='log',
-            name='date',
-            field=models.DateField(db_index=True, verbose_name='Дата'),
+            model_name="log",
+            name="date",
+            field=models.DateField(db_index=True, verbose_name="Дата"),
         ),
     ]

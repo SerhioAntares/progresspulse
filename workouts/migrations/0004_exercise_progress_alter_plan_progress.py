@@ -4,20 +4,23 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0003_remove_group_days_group_friday_group_monday_and_more'),
+        ("workouts", "0003_remove_group_days_group_friday_group_monday_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='exercise',
-            name='progress',
-            field=models.IntegerField(blank=True, null=True, verbose_name='Процент ежедневного увеличения нагрузки'),
+            model_name="exercise",
+            name="progress",
+            field=models.IntegerField(
+                blank=True,
+                null=True,
+                verbose_name="Процент ежедневного увеличения нагрузки",
+            ),
         ),
         migrations.AlterField(
-            model_name='plan',
-            name='progress',
-            field=models.IntegerField(verbose_name='Процент ежедневного увеличения нагрузки'),
+            model_name="plan",
+            name="progress",
+            field=models.IntegerField(verbose_name="Процент ежедневного увеличения нагрузки"),
         ),
     ]

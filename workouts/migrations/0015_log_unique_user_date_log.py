@@ -5,15 +5,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0014_alter_plan_is_public'),
+        ("workouts", "0014_alter_plan_is_public"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddConstraint(
-            model_name='log',
-            constraint=models.UniqueConstraint(fields=('user', 'date'), name='unique_user_date_log'),
+            model_name="log",
+            constraint=models.UniqueConstraint(fields=("user", "date"), name="unique_user_date_log"),
         ),
     ]

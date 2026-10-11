@@ -2,7 +2,9 @@
 
 from django.apps import AppConfig
 
+
 class WorkoutsConfig(AppConfig):
     """Конфигурация приложения workouts."""
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'workouts'
+
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "workouts"

@@ -21,7 +21,7 @@
     </form>
     <div class="text">
         <div>Прогресс: +{{ plan.progress }}% в день</div>
-        <div>Публичный: 
+        <div>Публичный:
             {% if plan.is_public %}
                 <span style="color: #227536;">Да</span>
             {% else %}
@@ -30,9 +30,9 @@
         </div>
         <div>Автор: {{ plan.user.username }}</div>
     </div>
-    
+
     <div class="text" style="white-space: pre-line;">{{ plan.description }}</div>
-    
+
     {% for group in groups %}
         <div class="group-block">
             <div style='font-size: 1.2rem;'>
@@ -133,13 +133,13 @@
     function updateButtons() {
         const prevBtn = document.getElementById('prev');
         const nextBtn = document.getElementById('next');
-        
+
         if (currentTable === 0) {
             prevBtn.disabled = true;
         } else {
             prevBtn.disabled = false;
         }
-        
+
         if (currentTable === totalWeeks - 1) {
             nextBtn.disabled = true;
         } else {
@@ -154,7 +154,7 @@
             updateButtons();
         }
     }
-    
+
     document.getElementById('next').onclick = function(){
         if (currentTable < totalWeeks - 1) {
             currentTable++;

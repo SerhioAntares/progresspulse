@@ -1,18 +1,28 @@
 """Вьюхи для API."""
 
-from rest_framework.viewsets import ReadOnlyModelViewSet
-from rest_framework.response import Response
-from rest_framework.decorators import action
-from rest_framework.views import APIView
-from rest_framework import status
-from workouts.models import Plan, Log, PlanStatus, LogStatus
-from workouts.serializers import PlanDetailSerializer, PlanListSerializer, LogStatusInputSerializer, LogSerializer, TodaySerializer, ActivityQuerySerializer, ActivityCalendarSerializer
-from django.db.models import Count, Exists, OuterRef, Q, Value, BooleanField
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
-from datetime import date
-from drf_spectacular.utils import extend_schema, OpenApiParameter
-from workouts.services import ex_for_day
 from calendar import Calendar
+from datetime import date
+
+from django.db.models import BooleanField, Count, Exists, OuterRef, Q, Value
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework.viewsets import ReadOnlyModelViewSet
+
+from workouts.models import Log, Plan, PlanStatus
+from workouts.serializers import (
+    ActivityCalendarSerializer,
+    ActivityQuerySerializer,
+    LogSerializer,
+    LogStatusInputSerializer,
+    PlanDetailSerializer,
+    PlanListSerializer,
+    TodaySerializer,
+)
+from workouts.services import ex_for_day
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
@@ -32,23 +42,24 @@ class PlanViewSet(ReadOnlyModelViewSet):
         Чужие приватные планы возвращают 404, чтобы не раскрывать
         их существование.
     """
+
     # queryset нужен для генерации схемы Swagger (drf-spectacular).
     # Реальная фильтрация — в get_queryset().
     queryset = Plan.objects.all()
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return PlanListSerializer
         else:
             return PlanDetailSerializer
 
     def get_permissions(self):
-        if self.action == 'retrieve':
+        if self.action == "retrieve":
             return [IsAuthenticatedOrReadOnly()]
         return [IsAuthenticated()]
 
     @extend_schema(request=None, responses=PlanDetailSerializer)
-    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated])
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def activate(self, request, pk=None):
         """Активирует план.
 
@@ -64,7 +75,7 @@ class PlanViewSet(ReadOnlyModelViewSet):
         plan.start_date = date.today()
         plan.save()
         return Response(PlanDetailSerializer(plan).data)
-    
+
     def get_queryset(self):
         """Возвращает queryset в зависимости от действия.
 
@@ -72,28 +83,46 @@ class PlanViewSet(ReadOnlyModelViewSet):
         Для 'retrieve' и 'activate' — подробный просмотр плана.
         """
         user = self.request.user
-        if self.action == 'list':
-            return Plan.objects.filter(user=user).annotate(
-                amount_of_likes=Count('liked_users', distinct=True),
-                is_user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=user.id))
-            ).select_related('user').order_by('id')
-        elif self.action == 'retrieve':
+        if self.action == "list":
+            return (
+                Plan.objects.filter(user=user)
+                .annotate(
+                    amount_of_likes=Count("liked_users", distinct=True),
+                    is_user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=user.id)),
+                )
+                .select_related("user")
+                .order_by("id")
+            )
+        elif self.action == "retrieve":
             if user.is_authenticated:
                 visibility_filter = Q(is_public=True) | Q(user=user)
-                is_user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=user.id))
+                is_user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=user.id))
             else:
                 visibility_filter = Q(is_public=True)
                 is_user_liked = Value(False, output_field=BooleanField())
-            return Plan.objects.filter(visibility_filter).annotate(
-                amount_of_likes=Count('liked_users', distinct=True),
-                is_user_liked=is_user_liked
-            ).prefetch_related('groups__exercises').select_related('user').order_by('id')
-        elif self.action == 'activate':
-            is_user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef('pk'), user_id=user.id))
-            return Plan.objects.filter(user=user).annotate(
-                amount_of_likes=Count('liked_users', distinct=True),
-                is_user_liked=is_user_liked
-            ).prefetch_related('groups__exercises').select_related('user').order_by('id')
+            return (
+                Plan.objects.filter(visibility_filter)
+                .annotate(
+                    amount_of_likes=Count("liked_users", distinct=True),
+                    is_user_liked=is_user_liked,
+                )
+                .prefetch_related("groups__exercises")
+                .select_related("user")
+                .order_by("id")
+            )
+        elif self.action == "activate":
+            is_user_liked = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=user.id))
+            return (
+                Plan.objects.filter(user=user)
+                .annotate(
+                    amount_of_likes=Count("liked_users", distinct=True),
+                    is_user_liked=is_user_liked,
+                )
+                .prefetch_related("groups__exercises")
+                .select_related("user")
+                .order_by("id")
+            )
+
 
 class LogCreateView(APIView):
     """Создаёт или обновляет запись о тренировке на сегодня.
@@ -107,45 +136,51 @@ class LogCreateView(APIView):
     Исключения:
         ValidationError: если указан некорректный статус.
     """
+
     permission_classes = [IsAuthenticated]
 
     @extend_schema(request=LogStatusInputSerializer, responses=LogSerializer)
     def post(self, request):
-        serializer = LogStatusInputSerializer(data = request.data)
+        serializer = LogStatusInputSerializer(data=request.data)
         if serializer.is_valid():
-            new_status = serializer.validated_data['status']
-            log_info = Log.objects.update_or_create(user = request.user, date = date.today(), defaults={'status' : new_status})
+            new_status = serializer.validated_data["status"]
+            log_info = Log.objects.update_or_create(
+                user=request.user, date=date.today(), defaults={"status": new_status}
+            )
             if log_info[1]:
-                return Response(LogSerializer(log_info[0]).data, status = status.HTTP_201_CREATED)
+                return Response(LogSerializer(log_info[0]).data, status=status.HTTP_201_CREATED)
             else:
-                return Response(LogSerializer(log_info[0]).data, status = status.HTTP_200_OK)
+                return Response(LogSerializer(log_info[0]).data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 class TodayWorkoutView(APIView):
     """Показывает тренировку на сегодня.
 
     GET:
-        Из всех активных планов выбирает упражнений которые выполняются 
+        Из всех активных планов выбирает упражнений которые выполняются
         сегодня и для каждого определяет количество повторений или времени.
 
     Возвращает:
         Response: JSON список упражнений на сегодня (200).
     """
+
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=TodaySerializer)
     def get(self, request):
         today = date.today()
-        plans = request.user.plans.prefetch_related('groups__exercises')
+        plans = request.user.plans.prefetch_related("groups__exercises")
         ex_to_do = []
         for plan in plans:
             if plan.status == PlanStatus.ACTIVE:
                 for ex, value in ex_for_day(plan, (today - plan.start_date).days, today.weekday()).items():
                     if value is not None:
-                        ex_to_do.append({'name': ex[0], 'value': value})
+                        ex_to_do.append({"name": ex[0], "value": value})
         has_log = Log.objects.filter(user=request.user, date=today).exists()
-        data = {'has_log': has_log, 'exercises': ex_to_do}
+        data = {"has_log": has_log, "exercises": ex_to_do}
         return Response(TodaySerializer(instance=data).data)
+
 
 class ActivityCalendarView(APIView):
     """Показывает календарь активности.
@@ -156,34 +191,33 @@ class ActivityCalendarView(APIView):
     Возвращает:
         Response: JSON список записей о тренировках для каждого дня (200).
     """
+
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-    parameters=[
-        OpenApiParameter(name='year', type=int, required=False, description='Год'),
-        OpenApiParameter(name='month', type=int, required=False, description='Месяц (1-12)'),
-    ],
-    responses=ActivityCalendarSerializer,
+        parameters=[
+            OpenApiParameter(name="year", type=int, required=False, description="Год"),
+            OpenApiParameter(name="month", type=int, required=False, description="Месяц (1-12)"),
+        ],
+        responses=ActivityCalendarSerializer,
     )
-
     def get(self, request):
         serializer = ActivityQuerySerializer(data=request.query_params)
         if not serializer.is_valid():
             return Response(serializer.errors, status=400)
-        
-        year = serializer.validated_data.get('year', date.today().year)
-        month = serializer.validated_data.get('month', date.today().month)
-        data = {'year': year, 'month': month}
-        logs_queryset = Log.objects.filter(user = request.user, date__year = year, date__month = month)
+
+        year = serializer.validated_data.get("year", date.today().year)
+        month = serializer.validated_data.get("month", date.today().month)
+        data = {"year": year, "month": month}
+        logs_queryset = Log.objects.filter(user=request.user, date__year=year, date__month=month)
         logs_by_date = {log.date: log.status for log in logs_queryset}
         days_of_month = Calendar().itermonthdays(year, month)
         days = []
         for day in days_of_month:
             if day:
                 if logs_by_date.get(date(year, month, day)):
-                    days.append({'day': day, 'status': logs_by_date.get(date(year, month, day))})
+                    days.append({"day": day, "status": logs_by_date.get(date(year, month, day))})
                 else:
-                    days.append({'day': day, 'status': None})
-        data['days'] = days
+                    days.append({"day": day, "status": None})
+        data["days"] = days
         return Response(ActivityCalendarSerializer(instance=data).data)
-

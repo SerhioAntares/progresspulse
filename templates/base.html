@@ -24,8 +24,8 @@
     <div class="sidebar"> <!--В этом блоке добавляем элементы в боковое меню-->
         <div style="text-align: center; margin-bottom: 20px;"> <!--Выравнивание по центру, добавляем отступ снизу в 20 пикселей-->
             <img src="{% static 'images/logo.png' %}" alt="Логотип" height="140"> <!--Через статик добавляем картинку с логотипом, высоту ставим 150 пикселей-->
-        </div> 
-        
+        </div>
+
         <a href="/" class="nav-item"> <!--Переход по ссылке, и указываем класс-->
             <i class="fas fa-home"></i> Главная <!--Названиме пункта меню-->
         </a>
@@ -51,7 +51,7 @@
             <form method="post" action="{% url 'logout' %}" style="display: inline;">
                 {% csrf_token %}
                 <button type="submit" class="nav-item" style="background: none; border: none; width: 100%; text-align: left; cursor: pointer;">
-                    <i class="fas fa-sign-out-alt"></i> Выход   
+                    <i class="fas fa-sign-out-alt"></i> Выход
                 </button>
             </form>
         {% else %}

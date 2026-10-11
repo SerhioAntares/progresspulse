@@ -1,35 +1,39 @@
 """Модели данных для приложения workouts.
 
-Содержит основные модели Plan, Group, Exercise и Log, 
+Содержит основные модели Plan, Group, Exercise и Log,
 и дополнительные TextChoices классы PlanStatus, ExerciseUnit и LogStatus.
-Приложение позволяет пользователям создавать планы тренировок, 
+Приложение позволяет пользователям создавать планы тренировок,
 отслеживать прогресс и видеть активность в календаре.
 """
 
-from django.db import models
 from datetime import date
+
 from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, MaxValueValidator
-from workouts.constants import PLAN_DURATION_DAYS
-from django.utils.functional import cached_property
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.utils.functional import cached_property
+
+from workouts.constants import PLAN_DURATION_DAYS
+
 
 class PlanStatus(models.TextChoices):
     """Статусы тренировочных планов.
-    
+
     ACTIVE - план активирован, пользователь выполняет тренировки.
     INACTIVE - план создан, но ещё не активирован.
     COMPLETED - прошло 28 дней с активации, план автоматически завершён.
-    
+
     Примечание:
-	    Вынесены в TextChoices так как имеют только 3 состояния.
+            Вынесены в TextChoices так как имеют только 3 состояния.
         Выбранные статусы соответствуют текущим бизнес-требованиям.
     """
 
-    ACTIVE = 'active', 'Активен'
-    INACTIVE = 'inactive', 'Неактивен'
-    COMPLETED = 'completed', 'Завершен'
+    ACTIVE = "active", "Активен"
+    INACTIVE = "inactive", "Неактивен"
+    COMPLETED = "completed", "Завершен"
+
 
 class Plan(models.Model):
     """Модель тренировочного плана пользователя.
@@ -52,26 +56,37 @@ class Plan(models.Model):
         short_description(): возвращает обрезанное описание
 
     Примечание:
-	    В одном плане может быть много комплексов.
+            В одном плане может быть много комплексов.
         В каждом комплексе может быть много упражнений.
     """
 
-    name = models.CharField(max_length=50, verbose_name='Название')
-    description = models.TextField(verbose_name='Описание')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='plans', verbose_name='Создатель плана')
+    name = models.CharField(max_length=50, verbose_name="Название")
+    description = models.TextField(verbose_name="Описание")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="plans",
+        verbose_name="Создатель плана",
+    )
     progress = models.IntegerField(
-        verbose_name='Процент ежедневного увеличения нагрузки', 
-        help_text='Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.',
-        validators=[MinValueValidator(0), MaxValueValidator(100)])
-    is_public = models.BooleanField(verbose_name='Опубликован', default=False)
-    liked_users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='liked_plans', verbose_name='Лайкнувшие пользователи')
+        verbose_name="Процент ежедневного увеличения нагрузки",
+        help_text="Определяет, на сколько процентов будет увеличиваться нагрузка каждый день тренировки.",
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    is_public = models.BooleanField(verbose_name="Опубликован", default=False)
+    liked_users = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="liked_plans",
+        verbose_name="Лайкнувшие пользователи",
+    )
     start_date = models.DateField(null=True, blank=True, verbose_name="Дата старта плана")
 
     class Meta:
         indexes = [
-            models.Index(fields=['is_public', '-start_date']),
+            models.Index(fields=["is_public", "-start_date"]),
         ]
-        ordering = ['id']
+        ordering = ["id"]
 
     def __str__(self) -> str:
         return self.name
@@ -98,7 +113,7 @@ class Plan(models.Model):
             return PlanStatus.ACTIVE
         else:
             return PlanStatus.COMPLETED
-    
+
     def is_user_liked(self, user: AbstractUser) -> bool:
         """Проверяет, поставил ли пользователь лайк.
 
@@ -110,7 +125,7 @@ class Plan(models.Model):
         """
 
         return self.liked_users.filter(id=user.id).exists()
-    
+
     def short_description(self, max_chars: int = 100, max_lines: int = 5) -> str:
         """Возвращает обрезанное описание.
 
@@ -128,21 +143,22 @@ class Plan(models.Model):
         """
 
         if not self.description:
-            return ''
-        
+            return ""
+
         lines = self.description.splitlines()
         if len(lines) > max_lines:
             lines = lines[:max_lines]
-        text = '\n'.join(lines)
-        
+        text = "\n".join(lines)
+
         if len(text) > max_chars:
             cut = text[:max_chars]
-            last_good = max(cut.rfind(' '), cut.rfind('\n'))
+            last_good = max(cut.rfind(" "), cut.rfind("\n"))
             if last_good > 0:
                 cut = cut[:last_good]
-            return cut + '...'
-        
+            return cut + "..."
+
         return text
+
 
 class Group(models.Model):
     """Модель комплекса упражнений.
@@ -167,23 +183,23 @@ class Group(models.Model):
 
     Примечание:
         Комплексы нужны для разделения упражнений на логические группы по дням недели.
-	    В одном плане может быть много комплексов.
+            В одном плане может быть много комплексов.
         В каждом комплексе может быть много упражнений.
     """
 
-    name = models.CharField(max_length=50, verbose_name='Название')
-    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name='groups', verbose_name='План')
-    monday = models.BooleanField(default=False, verbose_name='Пн')
-    tuesday = models.BooleanField(default=False, verbose_name='Вт')
-    wednesday = models.BooleanField(default=False, verbose_name='Ср')
-    thursday = models.BooleanField(default=False, verbose_name='Чт')
-    friday = models.BooleanField(default=False, verbose_name='Пт')
-    saturday = models.BooleanField(default=False, verbose_name='Сб')
-    sunday = models.BooleanField(default=False, verbose_name='Вс')
+    name = models.CharField(max_length=50, verbose_name="Название")
+    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name="groups", verbose_name="План")
+    monday = models.BooleanField(default=False, verbose_name="Пн")
+    tuesday = models.BooleanField(default=False, verbose_name="Вт")
+    wednesday = models.BooleanField(default=False, verbose_name="Ср")
+    thursday = models.BooleanField(default=False, verbose_name="Чт")
+    friday = models.BooleanField(default=False, verbose_name="Пт")
+    saturday = models.BooleanField(default=False, verbose_name="Сб")
+    sunday = models.BooleanField(default=False, verbose_name="Вс")
 
     def __str__(self) -> str:
         return self.name
-    
+
     def clean(self) -> None:
         """Проверяет отмечен ли хотя бы один день.
 
@@ -191,9 +207,19 @@ class Group(models.Model):
             ValidationError: когда не отмечен ни один день.
         """
 
-        if not any([self.monday, self.tuesday, self.wednesday, self.thursday, self.friday, self.saturday, self.sunday]):
-            raise ValidationError('Выберите хотя бы один день недели')
-        
+        if not any(
+            [
+                self.monday,
+                self.tuesday,
+                self.wednesday,
+                self.thursday,
+                self.friday,
+                self.saturday,
+                self.sunday,
+            ]
+        ):
+            raise ValidationError("Выберите хотя бы один день недели")
+
     def name_and_days(self) -> str:
         """Возвращает имя комплекса и дни выполнения.
 
@@ -205,14 +231,22 @@ class Group(models.Model):
         """
 
         days = [self.name]
-        if self.monday: days.append('Пн')
-        if self.tuesday: days.append('Вт')
-        if self.wednesday: days.append('Ср')
-        if self.thursday: days.append('Чт')
-        if self.friday: days.append('Пт')
-        if self.saturday: days.append('Сб')
-        if self.sunday: days.append('Вс')
-        return ' '.join(days)
+        if self.monday:
+            days.append("Пн")
+        if self.tuesday:
+            days.append("Вт")
+        if self.wednesday:
+            days.append("Ср")
+        if self.thursday:
+            days.append("Чт")
+        if self.friday:
+            days.append("Пт")
+        if self.saturday:
+            days.append("Сб")
+        if self.sunday:
+            days.append("Вс")
+        return " ".join(days)
+
 
 class ExerciseUnit(models.TextChoices):
     """Меры измерения упражнений.
@@ -222,13 +256,14 @@ class ExerciseUnit(models.TextChoices):
     MINS - минуты.
 
     Примечание:
-	    Вынесены в TextChoices так как имеют только 3 меры.
+            Вынесены в TextChoices так как имеют только 3 меры.
         Выбранные меры соответствуют текущим бизнес-требованиям.
     """
 
-    REPS = 'reps', 'Повторения'
-    SECS = 'secs', 'Секунды'
-    MINS = 'mins', 'Минуты'
+    REPS = "reps", "Повторения"
+    SECS = "secs", "Секунды"
+    MINS = "mins", "Минуты"
+
 
 class Exercise(models.Model):
     """Модель упражнения.
@@ -251,18 +286,32 @@ class Exercise(models.Model):
         В каждом комплексе может быть много упражнений.
     """
 
-    name = models.CharField(max_length=50, verbose_name='Название')
-    unit = models.CharField(max_length=4, choices=ExerciseUnit.choices, default=ExerciseUnit.REPS, verbose_name='Мера упражнения')
+    name = models.CharField(max_length=50, verbose_name="Название")
+    unit = models.CharField(
+        max_length=4,
+        choices=ExerciseUnit,
+        default=ExerciseUnit.REPS,
+        verbose_name="Мера упражнения",
+    )
     base_value = models.IntegerField(
-        verbose_name='Базовое значение', 
-        help_text='Стартовое значение для первого дня плана',
-        validators=[MinValueValidator(1), MaxValueValidator(10000)])
-    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='exercises', verbose_name='Комплекс')
-    progress = models.IntegerField(verbose_name='Процент увеличения нагрузки', validators=[MinValueValidator(0), MaxValueValidator(100)])
+        verbose_name="Базовое значение",
+        help_text="Стартовое значение для первого дня плана",
+        validators=[MinValueValidator(1), MaxValueValidator(10000)],
+    )
+    group = models.ForeignKey(
+        Group,
+        on_delete=models.CASCADE,
+        related_name="exercises",
+        verbose_name="Комплекс",
+    )
+    progress = models.IntegerField(
+        verbose_name="Процент увеличения нагрузки",
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
 
     def __str__(self) -> str:
         return self.name
-    
+
     def get_unit(self) -> str:
         """Возвращает базовое значение и меру измерения упражнения в правильном склонении.
 
@@ -270,15 +319,16 @@ class Exercise(models.Model):
             str: базовое значение и мера измерения
         """
         from workouts.services import format_unit
+
         return format_unit(self)
-            
+
     def quantity(self, day: int) -> int:
         """Возвращает количество выполнения упражнения в определённый день плана.
 
         Подробное описание логики (если нужно).
 
         Аргументы:
-            day (int): порядковый номер дня в плане. 
+            day (int): порядковый номер дня в плане.
             Принимает значение от 1 до 28 включительно.
 
         Возвращает:
@@ -290,6 +340,7 @@ class Exercise(models.Model):
 
         return round(self.base_value * (1 + (self.progress / 100) * day))
 
+
 class LogStatus(models.TextChoices):
     """Статусы выполнения тренировок.
 
@@ -299,14 +350,15 @@ class LogStatus(models.TextChoices):
     REST - запланированный день отдыха.
 
     Примечание:
-	    Вынесены в TextChoices так как имеют только 4 статуса.
+            Вынесены в TextChoices так как имеют только 4 статуса.
         Выбранные статусы соответствуют текущим бизнес-требованиям.
     """
 
-    DONE = 'done', 'Выполнено'
-    PARTIAL = 'partial', 'Частично'
-    UNDONE = 'undone', 'Не выполнено'
-    REST = 'rest', 'Отдых'
+    DONE = "done", "Выполнено"
+    PARTIAL = "partial", "Частично"
+    UNDONE = "undone", "Не выполнено"
+    REST = "rest", "Отдых"
+
 
 class Log(models.Model):
     """Модель записи о статусе выполнения тренировки определённого пользователя в определённый день.
@@ -321,18 +373,24 @@ class Log(models.Model):
         Запись о статусе выполнения тренировки связана только с моделью пользователя.
     """
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='logs', verbose_name='Пользователь')
-    date = models.DateField(verbose_name='Дата')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="logs",
+        verbose_name="Пользователь",
+    )
+    date = models.DateField(verbose_name="Дата")
     status = models.CharField(
-        help_text='Устанавливается пользователем',
-        max_length=20, 
-        choices=LogStatus.choices)
+        help_text="Устанавливается пользователем",
+        max_length=20,
+        choices=LogStatus,
+    )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'date'],
-                name='unique_user_date_log',
+                fields=["user", "date"],
+                name="unique_user_date_log",
             )
         ]
 

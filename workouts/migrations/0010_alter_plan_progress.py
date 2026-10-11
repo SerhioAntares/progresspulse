@@ -5,15 +5,20 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0009_remove_plan_number_of_groups'),
+        ("workouts", "0009_remove_plan_number_of_groups"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='plan',
-            name='progress',
-            field=models.IntegerField(validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(100)], verbose_name='Процент ежедневного увеличения нагрузки'),
+            model_name="plan",
+            name="progress",
+            field=models.IntegerField(
+                validators=[
+                    django.core.validators.MinValueValidator(0),
+                    django.core.validators.MaxValueValidator(100),
+                ],
+                verbose_name="Процент ежедневного увеличения нагрузки",
+            ),
         ),
     ]

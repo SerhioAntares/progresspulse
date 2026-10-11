@@ -5,20 +5,22 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0015_log_unique_user_date_log'),
+        ("workouts", "0015_log_unique_user_date_log"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='log',
-            name='date',
-            field=models.DateField(verbose_name='Дата'),
+            model_name="log",
+            name="date",
+            field=models.DateField(verbose_name="Дата"),
         ),
         migrations.AddIndex(
-            model_name='plan',
-            index=models.Index(fields=['is_public', '-start_date'], name='workouts_pl_is_publ_9e3433_idx'),
+            model_name="plan",
+            index=models.Index(
+                fields=["is_public", "-start_date"],
+                name="workouts_pl_is_publ_9e3433_idx",
+            ),
         ),
     ]

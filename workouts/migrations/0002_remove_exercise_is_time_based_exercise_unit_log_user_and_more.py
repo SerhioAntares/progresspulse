@@ -6,42 +6,72 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0001_initial'),
+        ("workouts", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='exercise',
-            name='is_time_based',
+            model_name="exercise",
+            name="is_time_based",
         ),
         migrations.AddField(
-            model_name='exercise',
-            name='unit',
-            field=models.CharField(choices=[('reps', 'Повторения'), ('secs', 'Секунды'), ('mins', 'Минуты')], default='reps', max_length=4, verbose_name='Мера упражнения'),
+            model_name="exercise",
+            name="unit",
+            field=models.CharField(
+                choices=[
+                    ("reps", "Повторения"),
+                    ("secs", "Секунды"),
+                    ("mins", "Минуты"),
+                ],
+                default="reps",
+                max_length=4,
+                verbose_name="Мера упражнения",
+            ),
         ),
         migrations.AddField(
-            model_name='log',
-            name='user',
-            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.CASCADE, related_name='logs', to=settings.AUTH_USER_MODEL, verbose_name='Пользователь'),
+            model_name="log",
+            name="user",
+            field=models.ForeignKey(
+                default=1,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="logs",
+                to=settings.AUTH_USER_MODEL,
+                verbose_name="Пользователь",
+            ),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='plan',
-            name='liked_users',
-            field=models.ManyToManyField(blank=True, related_name='liked_plans', to=settings.AUTH_USER_MODEL, verbose_name='Лайкнувшие пользователи'),
+            model_name="plan",
+            name="liked_users",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="liked_plans",
+                to=settings.AUTH_USER_MODEL,
+                verbose_name="Лайкнувшие пользователи",
+            ),
         ),
         migrations.AddField(
-            model_name='plan',
-            name='user',
-            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.CASCADE, related_name='plans', to=settings.AUTH_USER_MODEL, verbose_name='Создатель плана'),
+            model_name="plan",
+            name="user",
+            field=models.ForeignKey(
+                default=1,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="plans",
+                to=settings.AUTH_USER_MODEL,
+                verbose_name="Создатель плана",
+            ),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='exercise',
-            name='group',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='exercises', to='workouts.group', verbose_name='Группа'),
+            model_name="exercise",
+            name="group",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="exercises",
+                to="workouts.group",
+                verbose_name="Группа",
+            ),
         ),
     ]
