@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0013_alter_exercise_base_value_alter_log_status_and_more'),
+        ("workouts", "0013_alter_exercise_base_value_alter_log_status_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='plan',
-            name='is_public',
-            field=models.BooleanField(default=False, verbose_name='Опубликован'),
+            model_name="plan",
+            name="is_public",
+            field=models.BooleanField(default=False, verbose_name="Опубликован"),
         ),
     ]

@@ -6,26 +6,37 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0006_plan_number_of_groups'),
+        ("workouts", "0006_plan_number_of_groups"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='exercise',
-            name='group',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='exercises', to='workouts.group', verbose_name='Комплекс'),
+            model_name="exercise",
+            name="group",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="exercises",
+                to="workouts.group",
+                verbose_name="Комплекс",
+            ),
         ),
         migrations.AlterField(
-            model_name='exercise',
-            name='progress',
-            field=models.IntegerField(default=5, verbose_name='Процент ежедневного увеличения нагрузки'),
+            model_name="exercise",
+            name="progress",
+            field=models.IntegerField(default=5, verbose_name="Процент ежедневного увеличения нагрузки"),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='plan',
-            name='number_of_groups',
-            field=models.PositiveSmallIntegerField(default=1, validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(14)], verbose_name='Количество комплексов'),
+            model_name="plan",
+            name="number_of_groups",
+            field=models.PositiveSmallIntegerField(
+                default=1,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(14),
+                ],
+                verbose_name="Количество комплексов",
+            ),
         ),
     ]

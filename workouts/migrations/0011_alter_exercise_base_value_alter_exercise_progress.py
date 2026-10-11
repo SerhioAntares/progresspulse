@@ -5,20 +5,31 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0010_alter_plan_progress'),
+        ("workouts", "0010_alter_plan_progress"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='exercise',
-            name='base_value',
-            field=models.IntegerField(validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(10000)], verbose_name='Базовое значение'),
+            model_name="exercise",
+            name="base_value",
+            field=models.IntegerField(
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(10000),
+                ],
+                verbose_name="Базовое значение",
+            ),
         ),
         migrations.AlterField(
-            model_name='exercise',
-            name='progress',
-            field=models.IntegerField(validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(100)], verbose_name='Процент увеличения нагрузки'),
+            model_name="exercise",
+            name="progress",
+            field=models.IntegerField(
+                validators=[
+                    django.core.validators.MinValueValidator(0),
+                    django.core.validators.MaxValueValidator(100),
+                ],
+                verbose_name="Процент увеличения нагрузки",
+            ),
         ),
     ]

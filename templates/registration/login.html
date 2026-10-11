@@ -7,7 +7,7 @@
             {% csrf_token %}
             {{ form.as_ul }}
             <div class="spacer">
-                {% if form.errors %} 
+                {% if form.errors %}
                     {% for field, errors in form.errors.items %}
                         {% for error in errors %}
                             <div class="fail">

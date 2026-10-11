@@ -5,52 +5,108 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Group',
+            name="Group",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50, verbose_name='Название')),
-                ('days', models.CharField(max_length=7, verbose_name='Дни недели')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50, verbose_name="Название")),
+                ("days", models.CharField(max_length=7, verbose_name="Дни недели")),
             ],
         ),
         migrations.CreateModel(
-            name='Log',
+            name="Log",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('date', models.DateField(verbose_name='Дата')),
-                ('status', models.CharField(choices=[('done', 'Сделал'), ('partial', 'Частично'), ('rest', 'Отдых')], max_length=7)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("date", models.DateField(verbose_name="Дата")),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("done", "Сделал"),
+                            ("partial", "Частично"),
+                            ("rest", "Отдых"),
+                        ],
+                        max_length=7,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Plan',
+            name="Plan",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50, verbose_name='Название')),
-                ('description', models.TextField(verbose_name='Описание')),
-                ('progress', models.IntegerField(verbose_name='Прогресс')),
-                ('is_public', models.BooleanField(verbose_name='Опубликован')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50, verbose_name="Название")),
+                ("description", models.TextField(verbose_name="Описание")),
+                ("progress", models.IntegerField(verbose_name="Прогресс")),
+                ("is_public", models.BooleanField(verbose_name="Опубликован")),
             ],
         ),
         migrations.CreateModel(
-            name='Exercise',
+            name="Exercise",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50, verbose_name='Название')),
-                ('is_time_based', models.BooleanField(verbose_name='Выполняется на время')),
-                ('base_value', models.IntegerField(verbose_name='Базовое значение')),
-                ('group', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='excercises', to='workouts.group', verbose_name='Группа')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50, verbose_name="Название")),
+                (
+                    "is_time_based",
+                    models.BooleanField(verbose_name="Выполняется на время"),
+                ),
+                ("base_value", models.IntegerField(verbose_name="Базовое значение")),
+                (
+                    "group",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="excercises",
+                        to="workouts.group",
+                        verbose_name="Группа",
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
-            model_name='group',
-            name='plan',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='groups', to='workouts.plan', verbose_name='План'),
+            model_name="group",
+            name="plan",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="groups",
+                to="workouts.plan",
+                verbose_name="План",
+            ),
         ),
     ]

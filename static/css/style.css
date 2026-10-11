@@ -114,16 +114,16 @@ body { /*Вся страница*/
     .mobile-header {  /*Шапка*/
         display: block;  /*Отображается*/
     }
-    
+
     .sidebar { /*Боковое меню*/
         transform: translateX(-100%);  /*Смещено влево на всю свою ширину*/
         transition: 0.3s;  /*Перемещение занимает 0.3 секунды*/
     }
-    
+
     .sidebar.open { /*Открытое боковое меню*/
         transform: translateX(0);  /*Возвращено в исходную позицию*/
     }
-    
+
     .main-content { /*Основной контент*/
         margin-left: 0; /*Отступ слева 0*/
         margin-top: 80px; /*Отступ сверху 60 пикселей*/
@@ -146,12 +146,12 @@ body { /*Вся страница*/
         min-width: auto;
         font-size: 0.9rem;
     }
-    
+
     .toast-header {
         font-size: 0.9rem;
         padding: 8px 12px;
     }
-    
+
     .toast-body {
         font-size: 0.9rem;
         padding: 8px 12px;
@@ -246,13 +246,13 @@ form textarea {
 }
 
 h1 {
-    font-size: 2.5rem; 
-    margin-bottom: 30px; 
+    font-size: 2.5rem;
+    margin-bottom: 30px;
     text-align: center;
 }
 
 h2 {
-    font-size: 1rem; 
+    font-size: 1rem;
     display: block;
     margin-bottom: 8px;
     text-align: left;
@@ -260,7 +260,7 @@ h2 {
 }
 
 h3 {
-    font-size: 0.8rem; 
+    font-size: 0.8rem;
     display: block;
     margin-bottom: 8px;
     text-align: left;
@@ -268,7 +268,7 @@ h3 {
 }
 
 h4 {
-    font-size: 1.5rem; 
+    font-size: 1.5rem;
     display: block;
     margin-bottom: 20px;
     text-align: center;
@@ -276,11 +276,11 @@ h4 {
 }
 
 .likes_counter {
-    font-size: 1.5rem; 
+    font-size: 1.5rem;
     margin-bottom: 20px;
     color: rgb(255, 255, 255);
-    background: none; 
-    border: none; 
+    background: none;
+    border: none;
     cursor: pointer;
     padding: 10px 20px;
 }
@@ -519,8 +519,8 @@ li:has(.errorlist) textarea {
 }
 
 .fail {
-    display: block; 
-    color: #bb1414; 
+    display: block;
+    color: #bb1414;
     margin-bottom: 0;
 }
 

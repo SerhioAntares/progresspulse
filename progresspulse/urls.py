@@ -9,61 +9,75 @@
 - Логирование тренировок и календарь активности
 """
 
-from django.contrib import admin
-from django.urls import path, include
-from workouts import views as workouts_views
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.conf import settings
-from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from workouts import views as workouts_views
 
 urlpatterns = [
     # Админка
-    path('admin/', admin.site.urls),
-
+    path("admin/", admin.site.urls),
     # Документация API
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path(
+        "api/docs/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui",
+    ),
     # API
-    path('api/', include('workouts.api_urls')),
-
+    path("api/", include("workouts.api_urls")),
     # Главная и велком страницы
-    path('', workouts_views.index, name='home'),
-    path('welcome/', workouts_views.welcome, name='welcome'),
-
+    path("", workouts_views.index, name="home"),
+    path("welcome/", workouts_views.welcome, name="welcome"),
     # Аутентификация и управление профилем
-    path('register/', workouts_views.register, name='register'),
-    path('accounts/', include('django.contrib.auth.urls')),
-    path('profile/', workouts_views.profile_view, name='profile'),
-
+    path("register/", workouts_views.register, name="register"),
+    path("accounts/", include("django.contrib.auth.urls")),
+    path("profile/", workouts_views.profile_view, name="profile"),
     # CRUD операции с планами тренировок
-    path('create/', workouts_views.plan_create, name='plan_create'),
-    path('plans/', workouts_views.plan_list, name='plans'),
-    path('plans/top/', workouts_views.plans_top, name='plans_top'),
-    path('plans/<int:plan_id>/', workouts_views.plan_detail, name='plan_detail'),
-    path('plans/<int:plan_id>/edit/', workouts_views.plan_edit, name='plan_edit'),
-    path('plans/<int:plan_id>/groups/', workouts_views.group_form, name='group_form'),
-    path('groups/<int:group_id>/exercises/', workouts_views.exercise_form, name='exercise_form'),
-
+    path("create/", workouts_views.plan_create, name="plan_create"),
+    path("plans/", workouts_views.plan_list, name="plans"),
+    path("plans/top/", workouts_views.plans_top, name="plans_top"),
+    path("plans/<int:plan_id>/", workouts_views.plan_detail, name="plan_detail"),
+    path("plans/<int:plan_id>/edit/", workouts_views.plan_edit, name="plan_edit"),
+    path("plans/<int:plan_id>/groups/", workouts_views.group_form, name="group_form"),
+    path(
+        "groups/<int:group_id>/exercises/",
+        workouts_views.exercise_form,
+        name="exercise_form",
+    ),
     # Действия с планами
-    path('plans/<int:plan_id>/activate/', workouts_views.plan_activate, name='plan_activate'),
-    path('plans/<int:plan_id>/deactivate/', workouts_views.plan_deactivate, name='plan_deactivate'),
-    path('plans/<int:plan_id>/publish/', workouts_views.plan_publish, name='plan_publish'),
-    path('plans/<int:plan_id>/copy/', workouts_views.copy_plan, name='copy_plan'),
-    path('plans/<int:plan_id>/delete/', workouts_views.plan_delete, name='plan_delete'),
-    path('plans/<int:plan_id>/like/', workouts_views.like_plan, name='like_plan'),
-
+    path(
+        "plans/<int:plan_id>/activate/",
+        workouts_views.plan_activate,
+        name="plan_activate",
+    ),
+    path(
+        "plans/<int:plan_id>/deactivate/",
+        workouts_views.plan_deactivate,
+        name="plan_deactivate",
+    ),
+    path("plans/<int:plan_id>/publish/", workouts_views.plan_publish, name="plan_publish"),
+    path("plans/<int:plan_id>/copy/", workouts_views.copy_plan, name="copy_plan"),
+    path("plans/<int:plan_id>/delete/", workouts_views.plan_delete, name="plan_delete"),
+    path("plans/<int:plan_id>/like/", workouts_views.like_plan, name="like_plan"),
     # Логирование тренировок и календарь активности
-    path('today/', workouts_views.today_workout, name='today_workout'),
-    path('log/', workouts_views.log_a_day, name='log_a_day'),
-    path('log/delete/', workouts_views.log_delete, name='log_delete'),
-    path('activity_calendar/', workouts_views.activity_calendar, name='activity_calendar'),
-    path('activity_calendar/<int:year>/<int:month>/', workouts_views.activity_calendar, name='activity_calendar_by_date'),
+    path("today/", workouts_views.today_workout, name="today_workout"),
+    path("log/", workouts_views.log_a_day, name="log_a_day"),
+    path("log/delete/", workouts_views.log_delete, name="log_delete"),
+    path("activity_calendar/", workouts_views.activity_calendar, name="activity_calendar"),
+    path(
+        "activity_calendar/<int:year>/<int:month>/",
+        workouts_views.activity_calendar,
+        name="activity_calendar_by_date",
+    ),
 ]
 
 # Добавляем Debug Toolbar только в режиме DEBUG
 if settings.DEBUG:
     import debug_toolbar
+
     urlpatterns = [
-        path('__debug__/', include(debug_toolbar.urls)),
+        path("__debug__/", include(debug_toolbar.urls)),
     ] + urlpatterns

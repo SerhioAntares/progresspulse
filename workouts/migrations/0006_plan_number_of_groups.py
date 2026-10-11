@@ -5,15 +5,21 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0005_plan_start_date'),
+        ("workouts", "0005_plan_start_date"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='plan',
-            name='number_of_groups',
-            field=models.PositiveSmallIntegerField(default=1, validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(14)], verbose_name='Количество групп'),
+            model_name="plan",
+            name="number_of_groups",
+            field=models.PositiveSmallIntegerField(
+                default=1,
+                validators=[
+                    django.core.validators.MinValueValidator(1),
+                    django.core.validators.MaxValueValidator(14),
+                ],
+                verbose_name="Количество групп",
+            ),
         ),
     ]

@@ -4,15 +4,22 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('workouts', '0007_alter_exercise_group_alter_exercise_progress_and_more'),
+        ("workouts", "0007_alter_exercise_group_alter_exercise_progress_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='log',
-            name='status',
-            field=models.CharField(choices=[('done', 'Выполнено'), ('partial', 'Частично'), ('undone', 'Не выполнено'), ('rest', 'Отдых')], max_length=7),
+            model_name="log",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("done", "Выполнено"),
+                    ("partial", "Частично"),
+                    ("undone", "Не выполнено"),
+                    ("rest", "Отдых"),
+                ],
+                max_length=7,
+            ),
         ),
     ]
