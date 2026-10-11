@@ -239,6 +239,7 @@ LOGGING = {
 # ============================================
 # DJANGO DEBUG TOOLBAR
 # ============================================
+
 if DEBUG and not TESTING:
     INSTALLED_APPS.append("debug_toolbar")
     MIDDLEWARE.append("debug_toolbar.middleware.DebugToolbarMiddleware")
