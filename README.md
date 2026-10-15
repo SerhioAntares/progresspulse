@@ -19,6 +19,7 @@
 - python-decouple (управление секретами)
 - drf-spectacular (OpenAPI / Swagger)
 - Docker & Docker Compose
+- pytest, pytest-django, factory_boy (тестирование)
 
 ### Фронтенд
 - HTML/CSS
@@ -284,26 +285,28 @@ ProgressPulse/
 
 Бэкапы будут сохраняться в папку `/root/backups/`. Хранятся последние 14 дней.
 
-## 🧪 Тестирование
+🧪 Тестирование
 
-Проект покрыт 58 тестами:
+Проект покрыт 66 тестами:
 
-- **Модели** — `workouts/tests/test_models.py`
-- **Валидаторы** — `workouts/tests/test_validators.py`
-- **Вьюхи** — `workouts/tests/test_views.py`
-- **Сервисы** — `workouts/tests/test_services.py`
-- **REST API** — `workouts/tests/test_api.py`
+- Модели — workouts/tests/test_models.py (unittest)
+- Валидаторы — workouts/tests/test_validators.py (unittest)
+- Вьюхи — workouts/tests/test_views.py (unittest)
+- Сервисы — workouts/tests/test_services.py (unittest)
+- REST API — workouts/tests/test_api.py (unittest)
+- Новые pytest-тесты:
+  - Модели — workouts/tests/test_pytest_models.py
+  - REST API — workouts/tests/test_pytest_api.py
+
+Инструменты тестирования: pytest, pytest-django, factory_boy.
 
 Запуск всех тестов:
 
-```bash
-python manage.py test
-```
-Запуск только тестов API:
+    pytest
 
-```bash
-python manage.py test workouts.tests.test_api
-```
+Запуск только unittest (старая команда):
+
+    python manage.py test
 
 
 ## 📡 API

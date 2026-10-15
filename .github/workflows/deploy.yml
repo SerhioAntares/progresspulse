@@ -57,7 +57,7 @@ jobs:
           DB_PORT: 5432
         run: |
           mkdir -p logs
-          python manage.py test
+          pytest
 
   deploy:
     name: Deploy to VPS
