@@ -1,10 +1,17 @@
 # ProgressPulse 🏋️
 
+![CI](https://github.com/SerhioAntares/progresspulse/actions/workflows/deploy.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![Django](https://img.shields.io/badge/django-6.0.3-green)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 Веб-приложение – конструктор персональных тренировок с умной прогрессией нагрузки, календарем активности и системой лайков.
 
 ## 🎯 О проекте
 
 Приложение помогает спортсменам любого уровня структурировать свой тренировочный процесс, автоматически рассчитывать нагрузку и отслеживать динамику в удобном календаре. Основная аудитория — люди, которые тренируются самостоятельно.
+
+---
 
 ## 🛠️ Технологии
 
@@ -19,11 +26,15 @@
 - python-decouple (управление секретами)
 - drf-spectacular (OpenAPI / Swagger)
 - Docker & Docker Compose
+- Whitenoise (раздача статики)
+- pre-commit (ruff, ruff-format, django-upgrade)
 - pytest, pytest-django, factory_boy (тестирование)
 
 ### Фронтенд
 - HTML/CSS
 - Bootstrap 5
+
+---
 
 ## 🚀 Основной функционал
 
@@ -32,6 +43,8 @@
 - 📅 Календарь активности с отметками о выполнении
 - ❤️ Система лайков для публичных планов
 - 📱 REST API для мобильных клиентов (6 эндпоинтов)
+
+---
 
 ## 🏗️ Архитектура
 
@@ -48,6 +61,9 @@ ProgressPulse/
 │   ├── migrations/              # Миграции базы данных
 │   ├── templatetags/            # Пользовательские теги шаблонов
 │   ├── tests/                   # Тесты приложения
+│   │   ├── conftest.py          # Общие фикстуры для pytest
+│   │   ├── factories.py         # Фабрики тестовых объектов
+│   │   └── test_*.py            # Файлы тестов
 │   ├── __init__.py
 │   ├── admin.py                 # Настройки административной панели
 │   ├── apps.py                  # Конфигурация приложения
@@ -77,16 +93,22 @@ ProgressPulse/
 ├── .dockerignore                # Исключения для Docker
 ├── .env                         # Переменные окружения (не пушится)
 ├── .env.example                 # Шаблон переменных окружения
+├── .gitattributes               # Нормализация окончаний строк
 ├── .gitignore                   # Список игнорируемых файлов
+├── .pre-commit-config.yaml      # Pre-commit хуки
 ├── Dockerfile                   # Инструкция по сборке образа
 ├── docker-compose.yml           # Оркестрация контейнеров
 ├── entrypoint.sh                # Точка входа в контейнер
 ├── manage.py                    # Django-скрипт управления
 ├── Procfile                     # Конфигурация для деплоя (PythonAnywhere)
+├── pyproject.toml               # Конфиг ruff и pytest
 ├── requirements.txt             # Зависимости проекта
 ├── LICENSE                      # Лицензия MIT
 └── README.md                    # Документация проекта
 ```
+
+---
+
 ## 🐳 Установка и запуск
 
 ### Требования
@@ -112,17 +134,17 @@ ProgressPulse/
 
 4. **Соберите и запустите контейнеры**
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 5. **Примените миграции**
    ```bash
-   docker-compose exec web python manage.py migrate
+   docker compose exec web python manage.py migrate
    ```
 
 6. **Создайте суперпользователя**
    ```bash
-   docker-compose exec web python manage.py createsuperuser
+   docker compose exec web python manage.py createsuperuser
    ```
 
 После этого проект будет доступен по адресу: `http://localhost:8000`
@@ -177,6 +199,8 @@ ProgressPulse/
 
 После этого проект будет доступен по адресу: `http://localhost:8000`
 
+---
+
 ## 🚀 Деплой
 
 Проект развёрнут на VPS и доступен по адресу:
@@ -184,8 +208,11 @@ ProgressPulse/
 👉 **[https://progresspulse.ru](https://progresspulse.ru)**
 
 ### Требования для деплоя
+- VPS с Ubuntu (или другим Linux)
 - Docker & Docker Compose
-- Домен (привязан к IP сервера)
+- Nginx (проксирование запросов)
+- Certbot (Let's Encrypt SSL)
+- Домен, привязанный к IP сервера
 
 ### Инструкция по деплою (для повторного развертывания)
 
@@ -208,7 +235,7 @@ ProgressPulse/
 
 4. **Запустите проект**
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
 
 5. **Настройте Nginx для проксирования запросов на порт 8000**
@@ -271,7 +298,7 @@ ProgressPulse/
 3. **Добавьте строки для ежедневного бэкапа и очистки старых:**
    ```
    # Ежедневный бэкап базы данных в 3:00
-   0 3 * * * cd /root/progresspulse && docker-compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +\%Y-\%m-\%d).json
+   0 3 * * * cd /root/progresspulse && docker compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +\%Y-\%m-\%d).json
 
    # Удаление бэкапов старше 14 дней в 4:00
    0 4 * * * find /root/backups -name "*.json" -mtime +14 -delete
@@ -280,34 +307,12 @@ ProgressPulse/
 4. **Для ручного бэкапа выполните:**
    ```bash
    cd /root/progresspulse
-   docker-compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +%Y-%m-%d).json
+   docker compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +%Y-%m-%d).json
    ```
 
 Бэкапы будут сохраняться в папку `/root/backups/`. Хранятся последние 14 дней.
 
-🧪 Тестирование
-
-Проект покрыт 66 тестами:
-
-- Модели — workouts/tests/test_models.py (unittest)
-- Валидаторы — workouts/tests/test_validators.py (unittest)
-- Вьюхи — workouts/tests/test_views.py (unittest)
-- Сервисы — workouts/tests/test_services.py (unittest)
-- REST API — workouts/tests/test_api.py (unittest)
-- Новые pytest-тесты:
-  - Модели — workouts/tests/test_pytest_models.py
-  - REST API — workouts/tests/test_pytest_api.py
-
-Инструменты тестирования: pytest, pytest-django, factory_boy.
-
-Запуск всех тестов:
-
-    pytest
-
-Запуск только unittest (старая команда):
-
-    python manage.py test
-
+---
 
 ## 📡 API
 
@@ -349,40 +354,77 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 {"id": 42, "date": "2026-10-05", "status": "done"}
 ```
 
+---
+
+## 🧪 Тестирование
+
+Проект покрыт 66 тестами:
+
+- Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
+- Валидаторы — `workouts/tests/test_validators.py` (unittest)
+- Вьюхи — `workouts/tests/test_views.py` (unittest)
+- Сервисы — `workouts/tests/test_services.py` (unittest)
+- REST API — `workouts/tests/test_api.py` (unittest), `workouts/tests/test_pytest_api.py` (pytest)
+
+Инструменты тестирования: `pytest`, `pytest-django`, `factory_boy`.
+
+Запуск всех тестов:
+
+```bash
+pytest
+```
+
+Запуск только unittest:
+
+```bash
+python manage.py test
+```
+
+---
+
 ## 📋 Статус проекта
 
 ### Функционал
-✅ Проект полностью готов к использованию
-✅ HTML-интерфейс и REST API реализованы
-✅ 6 API-эндпоинтов с документацией Swagger
-✅ Система прогрессии нагрузки и календарь активности
+
+- ✅ Проект полностью готов к использованию
+- ✅ HTML-интерфейс и REST API реализованы
+- ✅ 6 API-эндпоинтов с документацией Swagger
+- ✅ Система прогрессии нагрузки и календарь активности
 
 ### Качество кода
-✅ Код соответствует PEP8
-✅ 57 тестов (модели, вьюхи, формы, валидаторы, API)
-✅ Логирование настроено
+
+- ✅ Код соответствует PEP8
+- ✅ 66 тестов (unittest + pytest, модели, вьюхи, валидаторы, API)
+- ✅ Логирование настроено
 
 ### База данных и производительность
-✅ Оптимизированы запросы к БД (устранены N+1)
-✅ Уникальность записей на уровне БД (`UniqueConstraint`)
-✅ Индексы для частых запросов
+
+- ✅ Оптимизированы запросы к БД (устранены N+1)
+- ✅ Уникальность записей на уровне БД (`UniqueConstraint`)
+- ✅ Индексы для частых запросов
 
 ### Безопасность
-✅ CSRF-защита на всех изменяющих эндпоинтах
-✅ Проверка прав доступа (permissions)
-✅ Чужие приватные ресурсы возвращают 404
+
+- ✅ CSRF-защита на всех изменяющих эндпоинтах
+- ✅ Проверка прав доступа (permissions)
+- ✅ Чужие приватные ресурсы возвращают 404
 
 ### Инфраструктура
-✅ Проект контейнеризирован (Docker)
-✅ Проект задеплоен на VPS (`progresspulse.ru`)
-✅ CI/CD настроен через GitHub Actions
-✅ Резервное копирование БД (cron)
+
+- ✅ Проект контейнеризирован (Docker)
+- ✅ Проект задеплоен на VPS (`progresspulse.ru`)
+- ✅ CI/CD настроен через GitHub Actions
+- ✅ Резервное копирование БД (cron)
+
+---
 
 ## 👥 Контакты
 
-👤 **Автор:** Антаков Сергей Алексеевич
-📧 **Email:** [saantakov@yandex.ru](mailto:saantakov@yandex.ru)
-💬 **Telegram:** [@sergei_antares](https://t.me/sergei_antares)
+- 👤 **Автор:** Антаков Сергей Алексеевич
+- 📧 **Email:** [saantakov@yandex.ru](mailto:saantakov@yandex.ru)
+- 💬 **Telegram:** [@sergei_antares](https://t.me/sergei_antares)
+
+---
 
 ## 📄 Лицензия
 
