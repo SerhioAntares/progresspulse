@@ -252,7 +252,7 @@ INTERNAL_IPS = [
 # НАСТРОЙКИ БЕЗОПАСНОСТИ (только для продакшна)
 # ============================================
 
-if not DEBUG and "test" not in sys.argv:
+if not DEBUG and not TESTING:
     # Доверяем заголовку X-Forwarded-Proto от Nginx
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
