@@ -162,7 +162,7 @@ STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
 
 # Определяем, запущены ли тесты
-TESTING = "test" in sys.argv
+TESTING = "test" in sys.argv or "pytest" in sys.modules
 
 # WhiteNoise для продакшена.
 # В тестах используем обычный StaticFilesStorage — манифест не нужен,
@@ -252,7 +252,7 @@ INTERNAL_IPS = [
 # НАСТРОЙКИ БЕЗОПАСНОСТИ (только для продакшна)
 # ============================================
 
-if not DEBUG and "test" not in sys.argv:
+if not DEBUG and not TESTING:
     # Доверяем заголовку X-Forwarded-Proto от Nginx
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
