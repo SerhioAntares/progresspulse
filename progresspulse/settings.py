@@ -179,6 +179,36 @@ STORAGES = {
         ),
     },
 }
+
+# ============================================
+# КЭШИРОВАНИЕ (REDIS)
+# ============================================
+
+REDIS_URL = config("REDIS_URL", default="redis://localhost:6379/1")
+
+if TESTING:
+    # В тестах используем локальный in-memory кэш, чтобы не требовать Redis
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "progresspulse-test",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "SOCKET_CONNECT_TIMEOUT": 5,
+                "SOCKET_TIMEOUT": 5,
+                "IGNORE_EXCEPTIONS": True,
+            },
+            "KEY_PREFIX": "progresspulse",
+        }
+    }
+
 # ============================================
 # АУТЕНТИФИКАЦИЯ
 # ============================================
@@ -188,6 +218,10 @@ LOGIN_REDIRECT_URL = "welcome"
 
 # После выхода — на главную
 LOGOUT_REDIRECT_URL = "home"
+
+# Сессии хранятся в Redis (кэш) вместо БД
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
 
 # ============================================
 # ЛОГИРОВАНИЕ

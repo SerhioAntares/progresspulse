@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:15
+    image: postgres:18
     container_name: progresspulse_db
     environment:
       POSTGRES_DB: ${DB_NAME}
@@ -29,9 +29,12 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - DEBUG=${DEBUG}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+      - REDIS_URL=redis://redis:6379/1
     depends_on:
       - db
+      - redis
     restart: always
 
 volumes:
   postgres_data:
+  redis_data:
