@@ -4,7 +4,7 @@
     <div class="wide-content">
         <h1>Топ планов</h1>
         {% for plan in page_obj %}
-            {% include 'plan_card.html' with plan=plan likes_counter=plan.likes_counter is_owner=False %}
+            {% include 'plan_card.html' with plan=plan is_owner=False %}
         {% endfor %}
         <div class="spacer">
             {% for message in messages %}

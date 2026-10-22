@@ -358,7 +358,7 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 66 тестами:
+Проект покрыт 65 тестами:
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -394,7 +394,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 66 тестов (unittest + pytest, модели, вьюхи, валидаторы, API)
+- ✅ 65 тестов (unittest + pytest, модели, вьюхи, валидаторы, API)
 - ✅ Логирование настроено
 
 ### База данных и производительность
