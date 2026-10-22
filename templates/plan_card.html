@@ -10,7 +10,7 @@
         {% endif %}
                 <div style="display: flex; flex-wrap: wrap;justify-content: space-between;">
                     <div>{{ plan.name }}</div>
-                    <div>{{ likes_counter }}</div>
+                    <div>{% if plan.user_liked %}❤️{% else %}♡{% endif %} {{ plan.likes_count }}</div>
                 </div>
                 <br>
                 Прогресс: +{{ plan.progress }}% в день<br>

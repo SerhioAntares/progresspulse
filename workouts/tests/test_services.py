@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from workouts.models import Exercise, Group, Plan
-from workouts.services import ex_for_day, likes_counter
+from workouts.services import ex_for_day
 
 
 class ServiсesTest(TestCase):
@@ -28,15 +28,3 @@ class ServiсesTest(TestCase):
         result = ex_for_day(self.plan, day=0, day_of_week=0)
         self.assertIn((exercise.name, exercise.id), result)
         self.assertIsNotNone(result[(exercise.name, exercise.id)])
-
-    def test_likes_counter(self) -> None:
-        """Проверяет формат счётчика лайков."""
-        user2 = get_user_model().objects.create_user(username="testuser2", password="testpass123")
-        self.plan.likes_count = 0
-        self.plan.user_liked = False
-        self.assertEqual(likes_counter(self.plan, user2), "♡ 0")
-
-        self.plan.liked_users.add(user2)
-        self.plan.likes_count = 1
-        self.plan.user_liked = True
-        self.assertEqual(likes_counter(self.plan, user2), "❤️ 1")

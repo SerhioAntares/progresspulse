@@ -5,7 +5,7 @@
         <h1>Мои планы</h1>
         {% if plans %}
             {% for plan in plans %}
-                {% include 'plan_card.html' with plan=plan likes_counter=plan.likes_counter is_owner=True %}
+                {% include 'plan_card.html' with plan=plan is_owner=True %}
             {% endfor %}
         {% else %}
             <p class="center-text">У вас пока нет планов</p>
