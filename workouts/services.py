@@ -5,6 +5,8 @@
 """
 
 from django.contrib.auth.models import AbstractUser
+from django.core.cache import cache
+from django.db.models import Count
 
 from workouts.constants import WEEKDAYS_EN
 from workouts.models import Exercise, ExerciseUnit, Plan
@@ -110,3 +112,27 @@ def format_unit(exercise: Exercise) -> str:
         return f"{num} {units[unit]['one']}"
     else:
         return f"{num} {units[unit]['many']}"
+
+
+def get_top_plans_cached() -> list:
+    """Возвращает топ публичных планов (кэш с TTL 5 минут).
+
+    Возвращает:
+        list[Plan] — планы на странице
+    """
+    cache_key = "top:all"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    public_plans = list(
+        Plan.objects.filter(is_public=True)
+        .select_related("user")
+        .annotate(likes_count=Count("liked_users", distinct=True))
+        .annotate(exercises_count=Count("groups__exercises", distinct=True))
+        .annotate(groups_count=Count("groups", distinct=True))
+        .prefetch_related("groups__exercises")
+        .order_by("-likes_count")
+    )
+    cache.set(cache_key, public_plans, timeout=300)
+    return public_plans
