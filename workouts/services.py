@@ -5,10 +5,10 @@
 """
 
 from django.core.cache import cache
-from django.db.models import BooleanField, Count, Value
+from django.db.models import BooleanField, Count, Exists, OuterRef, Value
 
 from workouts.constants import WEEKDAYS_EN
-from workouts.models import Exercise, ExerciseUnit, Plan
+from workouts.models import Exercise, ExerciseUnit, Plan, PlanStatus
 
 
 def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
@@ -109,3 +109,30 @@ def get_top_plans_cached() -> list:
     )
     cache.set(cache_key, public_plans, timeout=300)
     return public_plans
+
+
+def plans_cache_key(user_id):
+    """Формирует ключ кэша для списка планов пользователя."""
+    return f"plans:user:{user_id}:html"
+
+
+def get_user_plans_cached(user):
+    """Список планов пользователя (кэш 1 час с явной инвалидацией)."""
+    cache_key = plans_cache_key(user.id)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    plans = list(
+        Plan.objects.filter(user=user)
+        .annotate(
+            likes_count=Count("liked_users", distinct=True),
+            exercises_count=Count("groups__exercises", distinct=True),
+            groups_count=Count("groups", distinct=True),
+            user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=user.id)),
+        )
+        .prefetch_related("groups__exercises")
+    )
+    order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
+    plans.sort(key=lambda x: (order[x.status], x.name))
+    cache.set(cache_key, plans, timeout=3600)
+    return plans

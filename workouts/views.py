@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from workouts.constants import MONTHS, MONTHS_SEL, PLANS_PER_PAGE, WEEKDAYS_SHORT
 from workouts.forms import ExerciseFormSet, GroupFormSet, PlanForm
 from workouts.models import Exercise, Group, Log, LogStatus, Plan, PlanStatus
-from workouts.services import ex_for_day, get_top_plans_cached
+from workouts.services import ex_for_day, get_top_plans_cached, get_user_plans_cached
 
 from .forms import ProfileEditForm, RegistrationForm
 
@@ -110,17 +110,7 @@ def plan_list(request) -> HttpResponse:
         и по алфавиту внутри каждой группы. Очерёдность определена приоритетом планов для пользователя.
     """
 
-    plans = request.user.plans.all()
-    plans = plans.annotate(likes_count=Count("liked_users", distinct=True))
-    plans = plans.annotate(exercises_count=Count("groups__exercises", distinct=True))
-    plans = plans.annotate(groups_count=Count("groups", distinct=True))
-    plans = plans.annotate(
-        user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id))
-    )
-    plans = plans.prefetch_related("groups__exercises")
-    plans = list(plans)
-    order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
-    plans.sort(key=lambda x: (order[x.status], x.name))
+    plans = get_user_plans_cached(request.user)
     return render(request, "plan_list.html", {"plans": plans})
 
 
