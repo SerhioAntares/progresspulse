@@ -5,7 +5,7 @@
 """
 
 from django.core.cache import cache
-from django.db.models import Count
+from django.db.models import BooleanField, Count, Value
 
 from workouts.constants import WEEKDAYS_EN
 from workouts.models import Exercise, ExerciseUnit, Plan
@@ -86,10 +86,10 @@ def format_unit(exercise: Exercise) -> str:
 
 
 def get_top_plans_cached() -> list:
-    """Возвращает топ публичных планов (кэш с TTL 5 минут).
+    """Возвращает все публичные планы, отсортированные по лайкам (кэш с TTL 5 минут).
 
     Возвращает:
-        list[Plan] — планы на странице
+        list[Plan] — все публичные планы
     """
     cache_key = "top:all"
     cached = cache.get(cache_key)
@@ -99,10 +99,12 @@ def get_top_plans_cached() -> list:
     public_plans = list(
         Plan.objects.filter(is_public=True)
         .select_related("user")
-        .annotate(likes_count=Count("liked_users", distinct=True))
-        .annotate(exercises_count=Count("groups__exercises", distinct=True))
-        .annotate(groups_count=Count("groups", distinct=True))
-        .prefetch_related("groups__exercises")
+        .annotate(
+            likes_count=Count("liked_users", distinct=True),
+            exercises_count=Count("groups__exercises", distinct=True),
+            groups_count=Count("groups", distinct=True),
+            user_liked=Value(False, output_field=BooleanField()),
+        )
         .order_by("-likes_count")
     )
     cache.set(cache_key, public_plans, timeout=300)
