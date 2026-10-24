@@ -16,7 +16,7 @@
     <form method="post" action="{% url 'like_plan' plan.id %}" style="text-align: right;">
         {% csrf_token %}
         <button type="submit" class="likes_counter">
-            {{ likes_counter }}
+            {% if plan.user_liked %}❤️{% else %}♡{% endif %} {{ plan.likes_count }}
         </button>
     </form>
     <div class="text">

@@ -4,7 +4,6 @@
 для соблюдения принципа единственной ответственности (SRP).
 """
 
-from django.contrib.auth.models import AbstractUser
 from django.core.cache import cache
 from django.db.models import Count
 
@@ -46,34 +45,6 @@ def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
             for ex in group.exercises.all():
                 result[ex.name, ex.id] = str(ex.quantity(day)) + unit_labels[ex.unit]
     return result
-
-
-def likes_counter(plan: Plan, user: AbstractUser) -> str:
-    """Возвращает строку со счётчиком лайков.
-
-    Вспомогательный метод для шаблонов, который
-    объединяет проверку лайка и подсчёт количества.
-
-    Аргументы:
-        user (auth.User): пользователь
-
-    Возвращает:
-        str: строка с обозначением закрашенного сердечка,
-        если пользователь поставил лайк, незакаршенного,
-        если не поставил, и количеством лайков.
-
-    Исключения:
-        ValueError: Если у плана нет аннотации 'user_liked' или 'likes_count'.
-    """
-
-    if not hasattr(plan, "user_liked") or not hasattr(plan, "likes_count"):
-        raise ValueError("Plan must be annotated with 'user_liked' and 'likes_count'")
-
-    if plan.user_liked:
-        likes_counter = "❤️ "
-    else:
-        likes_counter = "♡ "
-    return likes_counter + str(plan.likes_count)
 
 
 def format_unit(exercise: Exercise) -> str:

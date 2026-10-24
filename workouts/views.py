@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from workouts.constants import MONTHS, MONTHS_SEL, PLANS_PER_PAGE, WEEKDAYS_SHORT
 from workouts.forms import ExerciseFormSet, GroupFormSet, PlanForm
 from workouts.models import Exercise, Group, Log, LogStatus, Plan, PlanStatus
-from workouts.services import ex_for_day, likes_counter
+from workouts.services import ex_for_day
 
 from .forms import ProfileEditForm, RegistrationForm
 
@@ -121,8 +121,6 @@ def plan_list(request) -> HttpResponse:
     plans = list(plans)
     order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
     plans.sort(key=lambda x: (order[x.status], x.name))
-    for plan in plans:
-        plan.likes_counter = likes_counter(plan, request.user)
     return render(request, "plan_list.html", {"plans": plans})
 
 
@@ -147,8 +145,6 @@ def plans_top(request) -> HttpResponse:
     public_plans = public_plans.prefetch_related("groups__exercises")
     public_plans = list(public_plans)
     public_plans = sorted(public_plans, key=lambda x: x.likes_count, reverse=True)
-    for plan in public_plans:
-        plan.likes_counter = likes_counter(plan, request.user)
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
@@ -450,7 +446,6 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
         'plan': plan,
         'groups': groups,
         'weeks':weeks,
-        'likes_counter': likes_counter(plan, request.user),
         'weekdays': WEEKDAYS_SHORT,
         'amount_of_weeks': amount_of_weeks,
         'is_owner': is_owner
@@ -517,7 +512,6 @@ def plan_detail(request, plan_id: int) -> HttpResponse:
             "plan": plan,
             "groups": groups,
             "weeks": weeks,
-            "likes_counter": likes_counter(plan, request.user),
             "weekdays": WEEKDAYS_SHORT,
             "amount_of_weeks": amount_of_weeks,
             "is_owner": is_owner,
