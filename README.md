@@ -19,7 +19,7 @@
 - Python 3.12
 - Django 6.0.3
 - Django REST Framework
-- PostgreSQL 18
+- PostgreSQL 15
 - Redis 7 (кэш, сессии)
 - Gunicorn
 
@@ -144,7 +144,7 @@ ProgressPulse/
 
 ### Требования
 - Python 3.12+
-- PostgreSQL 18+ (или SQLite для разработки)
+- PostgreSQL 15+ (или SQLite для разработки)
 - Docker (опционально)
 
 ### Через Docker (рекомендуется)
