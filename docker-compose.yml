@@ -35,6 +35,18 @@ services:
       - redis
     restart: always
 
+  redis:
+    image: redis:7-alpine
+    container_name: progresspulse_redis
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
 volumes:
   postgres_data:
   redis_data:
