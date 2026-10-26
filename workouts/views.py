@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from workouts.constants import MONTHS, MONTHS_SEL, PLANS_PER_PAGE, WEEKDAYS_SHORT
 from workouts.forms import ExerciseFormSet, GroupFormSet, PlanForm
 from workouts.models import Exercise, Group, Log, LogStatus, Plan, PlanStatus
-from workouts.services import ex_for_day
+from workouts.services import ex_for_day, get_top_plans_cached, get_user_plans_cached
 
 from .forms import ProfileEditForm, RegistrationForm
 
@@ -110,17 +110,7 @@ def plan_list(request) -> HttpResponse:
         и по алфавиту внутри каждой группы. Очерёдность определена приоритетом планов для пользователя.
     """
 
-    plans = request.user.plans.all()
-    plans = plans.annotate(likes_count=Count("liked_users", distinct=True))
-    plans = plans.annotate(exercises_count=Count("groups__exercises", distinct=True))
-    plans = plans.annotate(groups_count=Count("groups", distinct=True))
-    plans = plans.annotate(
-        user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id))
-    )
-    plans = plans.prefetch_related("groups__exercises")
-    plans = list(plans)
-    order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
-    plans.sort(key=lambda x: (order[x.status], x.name))
+    plans = get_user_plans_cached(request.user)
     return render(request, "plan_list.html", {"plans": plans})
 
 
@@ -135,16 +125,23 @@ def plans_top(request) -> HttpResponse:
         Также делит планы на страницы.
     """
 
-    public_plans = Plan.objects.filter(is_public=True).select_related("user")
-    public_plans = public_plans.annotate(likes_count=Count("liked_users", distinct=True))
-    public_plans = public_plans.annotate(exercises_count=Count("groups__exercises", distinct=True))
-    public_plans = public_plans.annotate(groups_count=Count("groups", distinct=True))
-    public_plans = public_plans.annotate(
-        user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id))
-    )
-    public_plans = public_plans.prefetch_related("groups__exercises")
-    public_plans = list(public_plans)
-    public_plans = sorted(public_plans, key=lambda x: x.likes_count, reverse=True)
+    if request.user.is_anonymous:
+        public_plans = get_top_plans_cached()
+    else:
+        public_plans = list(
+            Plan.objects.filter(is_public=True)
+            .select_related("user")
+            .annotate(
+                likes_count=Count("liked_users", distinct=True),
+                exercises_count=Count("groups__exercises", distinct=True),
+                groups_count=Count("groups", distinct=True),
+                user_liked=Exists(
+                    Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id)
+                ),
+            )
+            .prefetch_related("groups__exercises")
+            .order_by("-likes_count")
+        )
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
 

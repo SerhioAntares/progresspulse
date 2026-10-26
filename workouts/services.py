@@ -4,8 +4,13 @@
 для соблюдения принципа единственной ответственности (SRP).
 """
 
+from datetime import date
+
+from django.core.cache import cache
+from django.db.models import BooleanField, Count, Exists, OuterRef, Value
+
 from workouts.constants import WEEKDAYS_EN
-from workouts.models import Exercise, ExerciseUnit, Plan
+from workouts.models import Exercise, ExerciseUnit, Log, Plan, PlanStatus
 
 
 def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
@@ -80,3 +85,81 @@ def format_unit(exercise: Exercise) -> str:
         return f"{num} {units[unit]['one']}"
     else:
         return f"{num} {units[unit]['many']}"
+
+
+def get_top_plans_cached() -> list:
+    """Возвращает все публичные планы, отсортированные по лайкам (кэш с TTL 5 минут).
+
+    Возвращает:
+        list[Plan] — все публичные планы
+    """
+    cache_key = "top:all"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    public_plans = list(
+        Plan.objects.filter(is_public=True)
+        .select_related("user")
+        .annotate(
+            likes_count=Count("liked_users", distinct=True),
+            exercises_count=Count("groups__exercises", distinct=True),
+            groups_count=Count("groups", distinct=True),
+            user_liked=Value(False, output_field=BooleanField()),
+        )
+        .order_by("-likes_count")
+    )
+    cache.set(cache_key, public_plans, timeout=300)
+    return public_plans
+
+
+def plans_cache_key(user_id):
+    """Формирует ключ кэша для списка планов пользователя."""
+    return f"plans:user:{user_id}:html"
+
+
+def get_user_plans_cached(user):
+    """Список планов пользователя (кэш 1 час с явной инвалидацией)."""
+    cache_key = plans_cache_key(user.id)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    plans = list(
+        Plan.objects.filter(user=user)
+        .annotate(
+            likes_count=Count("liked_users", distinct=True),
+            exercises_count=Count("groups__exercises", distinct=True),
+            groups_count=Count("groups", distinct=True),
+            user_liked=Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=user.id)),
+        )
+        .prefetch_related("groups__exercises")
+    )
+    order = {PlanStatus.ACTIVE: 1, PlanStatus.INACTIVE: 2, PlanStatus.COMPLETED: 3}
+    plans.sort(key=lambda x: (order[x.status], x.name))
+    cache.set(cache_key, plans, timeout=3600)
+    return plans
+
+
+def today_cache_key(user_id):
+    """Формирует ключ кэша для тренировки на сегодня."""
+    return f"today:user:{user_id}:{date.today().isoformat()}"
+
+
+def get_today_workout_cached(user):
+    """Тренировка на сегодня (кэш 1 час, ключ с датой)."""
+    cache_key = today_cache_key(user.id)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    today = date.today()
+    plans = user.plans.prefetch_related("groups__exercises")
+    ex_to_do = []
+    for plan in plans:
+        if plan.status == PlanStatus.ACTIVE:
+            for ex, value in ex_for_day(plan, (today - plan.start_date).days, today.weekday()).items():
+                if value is not None:
+                    ex_to_do.append({"name": ex[0], "value": value})
+    has_log = Log.objects.filter(user=user, date=today).exists()
+    data = {"has_log": has_log, "exercises": ex_to_do}
+    cache.set(cache_key, data, timeout=3600)
+    return data

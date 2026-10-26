@@ -20,10 +20,12 @@
 - Django 6.0.3
 - Django REST Framework
 - PostgreSQL 18
+- Redis 7 (кэш, сессии)
 - Gunicorn
 
 ### Инструменты
 - python-decouple (управление секретами)
+- django-redis (интеграция Redis с Django)
 - drf-spectacular (OpenAPI / Swagger)
 - Docker & Docker Compose
 - Whitenoise (раздача статики)
@@ -71,7 +73,8 @@ ProgressPulse/
 │   ├── forms.py                 # Формы для работы с данными
 │   ├── models.py                # Модели (Plan, Group, Exercise, Log)
 │   ├── serializers.py           # Сериализаторы DRF
-│   ├── services.py              # Бизнес-логика (ex_for_day, format_unit)
+│   ├── services.py              # Бизнес-логика
+│   ├── signals.py               # Signals для инвалидации кэша
 │   ├── validators.py            # Пользовательские валидаторы
 │   ├── views.py                 # HTML-представления
 │   ├── views_api.py             # REST API представления
@@ -106,6 +109,34 @@ ProgressPulse/
 ├── LICENSE                      # Лицензия MIT
 └── README.md                    # Документация проекта
 ```
+
+---
+
+## 🚀 Кэширование (Redis)
+
+В проекте используется Redis для кэширования и хранения сессий.
+
+### Что кэшируется
+
+- **Сессии** — в Redis вместо БД. Быстрее, работает с несколькими воркерами.
+- **Список планов пользователя (HTML)** — кэш с явной инвалидацией через Django signals (`post_save`, `post_delete`, `m2m_changed`).
+- **Топ публичных планов (анонимные)** — кэш с TTL 5 минут. Для авторизованных не кэшируется (персонализация `is_user_liked`).
+- **API `/api/today/`** — кэш с датой в ключе (`today:user:{id}:{date}`), TTL 1 час. Инвалидация при изменении активного плана, групп, упражнений.
+
+### Что НЕ кэшируется и почему
+
+- **Календарь активности** — данные меняются при каждой отметке, пользователь ожидает мгновенного отображения. Кэш не даёт выигрыша в основном сценарии.
+- **API списка планов** — дублирует HTML-кэш, пагинация на стороне DRF.
+- **Детали плана** — сложная инвалидация (3 модели), дублирует HTML-детали.
+- **Фрагменты шаблонов** — сложная инвалидация, малый выигрыш.
+
+### Настройка
+
+- **`CACHES`** с `RedisCache` (`django-redis`).
+- **`SESSION_ENGINE`** — сессии в Redis.
+- **`IGNORE_EXCEPTIONS: True`** — graceful degradation (приложение работает без Redis).
+- **`KEY_PREFIX: "progresspulse"`** — все ключи с префиксом.
+- **В тестах** — `LocMemCache` (не требует Redis в CI).
 
 ---
 
@@ -358,7 +389,7 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 65 тестами:
+Проект покрыт 76 тестами:
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -394,7 +425,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 65 тестов (unittest + pytest, модели, вьюхи, валидаторы, API)
+- ✅ 76 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -415,6 +446,14 @@ python manage.py test
 - ✅ Проект задеплоен на VPS (`progresspulse.ru`)
 - ✅ CI/CD настроен через GitHub Actions
 - ✅ Резервное копирование БД (cron)
+
+### Кэширование
+
+- ✅ Сессии в Redis
+- ✅ Кэш списка планов с инвалидацией через signals
+- ✅ Кэш топа для анонимных (TTL 5 мин)
+- ✅ Кэш API `/api/today/` (TTL 1 час)
+- ✅ Graceful degradation при недоступности Redis
 
 ---
 

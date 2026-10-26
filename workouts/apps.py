@@ -8,3 +8,6 @@ class WorkoutsConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "workouts"
+
+    def ready(self):
+        import workouts.signals  # noqa: F401
