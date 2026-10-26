@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
-from workouts.models import Log, Plan, PlanStatus
+from workouts.models import Log, Plan
 from workouts.serializers import (
     ActivityCalendarSerializer,
     ActivityQuerySerializer,
@@ -22,7 +22,7 @@ from workouts.serializers import (
     PlanListSerializer,
     TodaySerializer,
 )
-from workouts.services import ex_for_day
+from workouts.services import get_today_workout_cached
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
@@ -169,16 +169,7 @@ class TodayWorkoutView(APIView):
 
     @extend_schema(responses=TodaySerializer)
     def get(self, request):
-        today = date.today()
-        plans = request.user.plans.prefetch_related("groups__exercises")
-        ex_to_do = []
-        for plan in plans:
-            if plan.status == PlanStatus.ACTIVE:
-                for ex, value in ex_for_day(plan, (today - plan.start_date).days, today.weekday()).items():
-                    if value is not None:
-                        ex_to_do.append({"name": ex[0], "value": value})
-        has_log = Log.objects.filter(user=request.user, date=today).exists()
-        data = {"has_log": has_log, "exercises": ex_to_do}
+        data = get_today_workout_cached(request.user)
         return Response(TodaySerializer(instance=data).data)
 
 

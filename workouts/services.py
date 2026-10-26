@@ -4,11 +4,13 @@
 для соблюдения принципа единственной ответственности (SRP).
 """
 
+from datetime import date
+
 from django.core.cache import cache
 from django.db.models import BooleanField, Count, Exists, OuterRef, Value
 
 from workouts.constants import WEEKDAYS_EN
-from workouts.models import Exercise, ExerciseUnit, Plan, PlanStatus
+from workouts.models import Exercise, ExerciseUnit, Log, Plan, PlanStatus
 
 
 def ex_for_day(plan: Plan, day: int, day_of_week: int = 0) -> dict:
@@ -136,3 +138,28 @@ def get_user_plans_cached(user):
     plans.sort(key=lambda x: (order[x.status], x.name))
     cache.set(cache_key, plans, timeout=3600)
     return plans
+
+
+def today_cache_key(user_id):
+    """Формирует ключ кэша для тренировки на сегодня."""
+    return f"today:user:{user_id}:{date.today().isoformat()}"
+
+
+def get_today_workout_cached(user):
+    """Тренировка на сегодня (кэш 1 час, ключ с датой)."""
+    cache_key = today_cache_key(user.id)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    today = date.today()
+    plans = user.plans.prefetch_related("groups__exercises")
+    ex_to_do = []
+    for plan in plans:
+        if plan.status == PlanStatus.ACTIVE:
+            for ex, value in ex_for_day(plan, (today - plan.start_date).days, today.weekday()).items():
+                if value is not None:
+                    ex_to_do.append({"name": ex[0], "value": value})
+    has_log = Log.objects.filter(user=user, date=today).exists()
+    data = {"has_log": has_log, "exercises": ex_to_do}
+    cache.set(cache_key, data, timeout=3600)
+    return data
