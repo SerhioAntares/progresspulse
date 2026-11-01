@@ -9,13 +9,14 @@
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.forms import inlineformset_factory, modelformset_factory
 
 from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
 from workouts.models import Exercise, Group, Plan
+from workouts.tasks import send_password_reset_email
 from workouts.validators import validate_no_forbidden_words, validate_no_special_chars
 
 
@@ -213,3 +214,36 @@ GroupFormSet = inlineformset_factory(
     can_delete=False,
 )
 """Формсет для управления комплексами в плане."""
+
+
+class AsyncPasswordResetForm(PasswordResetForm):
+    """Форма сброса пароля, отправляющая письмо через Celery."""
+
+    def send_mail(
+        self,
+        subject_template_name: str,
+        email_template_name: str,
+        context: dict,
+        from_email: str,
+        to_email: str,
+        html_email_template_name: str | None = None,
+    ) -> None:
+        """Вместо синхронной отправки — ставит задачу в Celery."""
+
+        safe_context = {
+            "email": to_email,
+            "domain": context.get("domain"),
+            "site_name": context.get("site_name"),
+            "uid": context.get("uid"),
+            "token": context.get("token"),
+            "protocol": context.get("protocol"),
+        }
+
+        send_password_reset_email.delay(
+            subject_template_name=subject_template_name,
+            email_template_name=email_template_name,
+            context=safe_context,
+            from_email=from_email,
+            to_email=to_email,
+            html_email_template_name=html_email_template_name,
+        )

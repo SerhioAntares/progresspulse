@@ -224,6 +224,35 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 SESSION_CACHE_ALIAS = "default"
 
 # ============================================
+# CELERY
+# ============================================
+
+CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://localhost:6379/0")
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TIMEZONE = "UTC"
+
+# ============================================
+# EMAIL
+# ============================================
+
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="progresspulse@mail.ru")
+
+if TESTING:
+    EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+elif DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = config("EMAIL_HOST", default="smtp.mail.ru")
+    EMAIL_PORT = config("EMAIL_PORT", default=465, cast=int)
+    EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=True, cast=bool)
+    EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=False, cast=bool)
+    EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="progresspulse@mail.ru")
+    EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+
+# ============================================
 # ЛОГИРОВАНИЕ
 # ============================================
 
