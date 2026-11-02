@@ -1,11 +1,17 @@
 """Celery tasks для приложения workouts."""
 
+import smtplib
+
 from celery import shared_task
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
 
 
-@shared_task
+@shared_task(
+    autoretry_for=(smtplib.SMTPException, ConnectionError, TimeoutError),
+    retry_backoff=60,  # 1-я попытка через 60 сек, 2-я через 120, 3-я через 240...
+    retry_kwargs={"max_retries": 3},  # максимум 3 попытки
+)
 def send_password_reset_email(
     subject_template_name: str,
     email_template_name: str,
@@ -15,7 +21,7 @@ def send_password_reset_email(
     html_email_template_name: str | None = None,
 ) -> None:
     """Отправляет письмо сброса пароля (асинхронно, через Celery)."""
-    subject = "".join(render_to_string(subject_template_name, context).splitlines())
+    subject = "".join(render_to_string(subject_template_name, context).splitlines()).strip()
     message = render_to_string(email_template_name, context)
     html_message = None
     if html_email_template_name:

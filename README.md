@@ -31,6 +31,7 @@
 - Whitenoise (раздача статики)
 - pre-commit (ruff, ruff-format, django-upgrade)
 - pytest, pytest-django, factory_boy (тестирование)
+- Celery (асинхронные задачи)
 
 ### Фронтенд
 - HTML/CSS
@@ -54,6 +55,7 @@
 ProgressPulse/
 ├── progresspulse/               # Настройки проекта
 │   ├── __init__.py
+│   ├── celery.py                # Конфигурация Celery
 │   ├── settings.py              # Основные настройки Django
 │   ├── urls.py                  # Корневые URL-маршруты
 │   ├── asgi.py                  # ASGI-конфигурация
@@ -75,6 +77,7 @@ ProgressPulse/
 │   ├── serializers.py           # Сериализаторы DRF
 │   ├── services.py              # Бизнес-логика
 │   ├── signals.py               # Signals для инвалидации кэша
+│   ├── tasks.py                 # Асинхронные задачи Celery
 │   ├── validators.py            # Пользовательские валидаторы
 │   ├── views.py                 # HTML-представления
 │   ├── views_api.py             # REST API представления
@@ -137,6 +140,35 @@ ProgressPulse/
 - **`IGNORE_EXCEPTIONS: True`** — graceful degradation (приложение работает без Redis).
 - **`KEY_PREFIX: "progresspulse"`** — все ключи с префиксом.
 - **В тестах** — `LocMemCache` (не требует Redis в CI).
+
+---
+
+## 📧 Отправка писем (Celery)
+
+В проекте реализована асинхронная отправка транзакционных писем (например, сброс пароля) через **Celery**.
+
+### Как это работает
+
+1. Пользователь запрашивает сброс пароля.
+2. Django генерирует токен и передаёт задачу в очередь Redis (брокер Celery).
+3. Celery-воркер забирает задачу из очереди и отправляет письмо через SMTP, не блокируя ответ пользователю.
+4. При временной недоступности SMTP задача автоматически повторяется (до 3 раз с экспоненциально растущей задержкой). Таймаут в 10 секунд защищает воркер от вечного зависания.
+
+### Почему это важно
+
+- **Скорость:** пользователь получает ответ мгновенно, не дожидаясь ответа от SMTP-сервера (который может занимать несколько секунд).
+- **Надёжность:** если сервер временно недоступен, Celery обработает ошибку, а не «уронит» страницу с 500-й ошибкой.
+- **Масштабируемость:** задачи можно распределять на несколько воркеров.
+
+### Что используется
+
+- **Celery** в качестве асинхронного обработчика.
+- **Redis** в качестве брокера и хранилища результатов.
+- **SMTP** (Mail.ru) для отправки писем.
+
+### Ограничения окружения (VPS)
+
+Хостинг VPS (TimeWeb) по умолчанию блокирует исходящие SMTP-соединения на портах 25/465/587. Для решения проблемы была проведена диагностика (IPv4 vs IPv6), и техническая поддержка открыла порты для IP-адреса сервера. Сейчас отправка писем работает корректно.
 
 ---
 
@@ -389,13 +421,17 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 76 тестами:
+Проект покрыт 80 тестами:
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
 - Вьюхи — `workouts/tests/test_views.py` (unittest)
 - Сервисы — `workouts/tests/test_services.py` (unittest)
 - REST API — `workouts/tests/test_api.py` (unittest), `workouts/tests/test_pytest_api.py` (pytest)
+- Кэширование — `workouts/tests/test_pytest_services.py` (pytest)
+- Задачи Celery — `workouts/tests/test_pytest_tasks.py` (pytest)
+- Формы — `workouts/tests/test_pytest_forms.py` (pytest)
+- Вьюхи (сброс пароля) — `workouts/tests/test_pytest_views.py` (pytest)
 
 Инструменты тестирования: `pytest`, `pytest-django`, `factory_boy`.
 
@@ -425,7 +461,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 76 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование)
+- ✅ 80 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -454,6 +490,13 @@ python manage.py test
 - ✅ Кэш топа для анонимных (TTL 5 мин)
 - ✅ Кэш API `/api/today/` (TTL 1 час)
 - ✅ Graceful degradation при недоступности Redis
+
+### Асинхронность и почта
+
+- ✅ Настроен Celery с Redis в качестве брокера
+- ✅ Асинхронная отправка писем для сброса пароля
+- ✅ Настроен SMTP-сервер для продакшена
+- ✅ Тесты на задачи Celery и формы
 
 ---
 
