@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from workouts.constants import MONTHS, MONTHS_SEL, PLANS_PER_PAGE, WEEKDAYS_SHORT
 from workouts.forms import ExerciseFormSet, GroupFormSet, PlanForm
 from workouts.models import Exercise, Group, Log, LogStatus, Plan, PlanStatus
-from workouts.services import ex_for_day, get_top_plans_cached, get_user_plans_cached
+from workouts.services import ex_for_day, get_top_plans_cached, get_top_plans_queryset, get_user_plans_cached
 
 from .forms import ProfileEditForm, RegistrationForm
 
@@ -128,20 +128,8 @@ def plans_top(request) -> HttpResponse:
     if request.user.is_anonymous:
         public_plans = get_top_plans_cached()
     else:
-        public_plans = list(
-            Plan.objects.filter(is_public=True)
-            .select_related("user")
-            .annotate(
-                likes_count=Count("liked_users", distinct=True),
-                exercises_count=Count("groups__exercises", distinct=True),
-                groups_count=Count("groups", distinct=True),
-                user_liked=Exists(
-                    Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id)
-                ),
-            )
-            .prefetch_related("groups__exercises")
-            .order_by("-likes_count")
-        )
+        user_liked_expr = Exists(Plan.liked_users.through.objects.filter(plan=OuterRef("pk"), user_id=request.user.id))
+        public_plans = list(get_top_plans_queryset(user_liked_expr))
     paginator = Paginator(public_plans, PLANS_PER_PAGE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
@@ -177,6 +165,16 @@ def plan_create(request) -> HttpResponse:
     return render(request, "plan_form.html", {"form": form, "plan_id": None})
 
 
+def get_plan_for_owner(request, plan_id: int):
+    """Возвращает план, если он принадлежит пользователю, иначе None."""
+    plan = get_object_or_404(Plan, id=plan_id)
+    if plan.user != request.user:
+        messages.error(request, "План не является вашим")
+        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
+        return None
+    return plan
+
+
 @login_required
 def plan_edit(request, plan_id: int) -> HttpResponse:
     """Редактирует существующий план.
@@ -200,11 +198,8 @@ def plan_edit(request, plan_id: int) -> HttpResponse:
         Http404: когда передан некорректный plan_id
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-
-    if plan.user != request.user:
-        messages.error(request, "План не является вашим")
-        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
+    plan = get_plan_for_owner(request, plan_id)
+    if plan is None:
         return redirect("plans")
 
     if request.method == "POST":
@@ -534,10 +529,8 @@ def plan_activate(request, plan_id: int) -> HttpResponse:
         Устанавливает дату старта плана на сегодняшнюю.
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-
-    if plan.user != request.user:
-        messages.error(request, "План не является вашим")
+    plan = get_plan_for_owner(request, plan_id)
+    if plan is None:
         return redirect("plans")
 
     plan.start_date = date.today()
@@ -568,10 +561,8 @@ def plan_deactivate(request, plan_id: int) -> HttpResponse:
         Http404: когда передан некорректный plan_id
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-
-    if plan.user != request.user:
-        messages.error(request, "План не является вашим")
+    plan = get_plan_for_owner(request, plan_id)
+    if plan is None:
         return redirect("plans")
 
     if request.method == "POST":
@@ -680,11 +671,8 @@ def plan_delete(request, plan_id: int) -> HttpResponse:
         Http404: когда передан некорректный plan_id
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-
-    if plan.user != request.user:
-        messages.error(request, "План не является вашим")
-        logger.warning(f"Пользователь {request.user} попытался получить доступ к чужому плану (ID: {plan_id})")
+    plan = get_plan_for_owner(request, plan_id)
+    if plan is None:
         return redirect("plans")
 
     if request.method == "POST":
@@ -721,10 +709,8 @@ def plan_publish(request, plan_id: int) -> HttpResponse:
         Http404: когда передан некорректный plan_id
     """
 
-    plan = get_object_or_404(Plan, id=plan_id)
-
-    if plan.user != request.user:
-        messages.error(request, "План не является вашим")
+    plan = get_plan_for_owner(request, plan_id)
+    if plan is None:
         return redirect("plans")
 
     plan.is_public = not plan.is_public

@@ -87,6 +87,21 @@ def format_unit(exercise: Exercise) -> str:
         return f"{num} {units[unit]['many']}"
 
 
+def get_top_plans_queryset(user_liked_expr):
+    return (
+        Plan.objects.filter(is_public=True)
+        .select_related("user")
+        .annotate(
+            likes_count=Count("liked_users", distinct=True),
+            exercises_count=Count("groups__exercises", distinct=True),
+            groups_count=Count("groups", distinct=True),
+            user_liked=user_liked_expr,
+        )
+        .prefetch_related("groups__exercises")
+        .order_by("-likes_count")
+    )
+
+
 def get_top_plans_cached() -> list:
     """Возвращает все публичные планы, отсортированные по лайкам (кэш с TTL 5 минут).
 
@@ -98,17 +113,7 @@ def get_top_plans_cached() -> list:
     if cached is not None:
         return cached
 
-    public_plans = list(
-        Plan.objects.filter(is_public=True)
-        .select_related("user")
-        .annotate(
-            likes_count=Count("liked_users", distinct=True),
-            exercises_count=Count("groups__exercises", distinct=True),
-            groups_count=Count("groups", distinct=True),
-            user_liked=Value(False, output_field=BooleanField()),
-        )
-        .order_by("-likes_count")
-    )
+    public_plans = list(get_top_plans_queryset(Value(False, output_field=BooleanField())))
     cache.set(cache_key, public_plans, timeout=300)
     return public_plans
 

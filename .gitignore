@@ -15,7 +15,6 @@ staticfiles/
 .idea/
 
 # Файлы проекта (если есть)
-*.log
 .DS_Store
 
 # Логи
