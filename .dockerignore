@@ -23,3 +23,6 @@ logs/
 
 # Временные файлы
 data*.json
+
+# Статика
+staticfiles/
