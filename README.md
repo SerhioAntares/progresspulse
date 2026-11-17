@@ -421,7 +421,7 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 80 тестами:
+Проект покрыт 82 тестами:
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -461,7 +461,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 80 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование, Celery)
+- ✅ 82 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование, Celery)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -475,6 +475,7 @@ python manage.py test
 - ✅ CSRF-защита на всех изменяющих эндпоинтах
 - ✅ Проверка прав доступа (permissions)
 - ✅ Чужие приватные ресурсы возвращают 404
+- ✅ Защита от подмены id в формсетах (тест: test_cannot_edit_other_users_exercise_via_post)
 
 ### Инфраструктура
 

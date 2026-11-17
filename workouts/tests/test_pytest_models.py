@@ -30,7 +30,23 @@ def test_plan_status(start_date, status):
 @pytest.mark.django_db
 def test_exercise_quantity_grows_with_progression():
     exercise = ExerciseFactory(base_value=10, progress=10)
+    assert exercise.quantity(0) == 10
     assert exercise.quantity(1) == 11
     assert exercise.quantity(10) == 20
     assert exercise.quantity(1) < exercise.quantity(5)
     assert exercise.quantity(5) < exercise.quantity(10)
+    assert exercise.quantity(28) == 38
+
+
+@pytest.mark.django_db
+def test_exercise_quantity_not_grows_without_progression():
+    exercise = ExerciseFactory(base_value=10, progress=0)
+    for day in range(29):
+        assert exercise.quantity(day) == exercise.base_value
+
+
+@pytest.mark.django_db
+def test_exercise_quantity_bankers_rounding():
+    """Фиксирует banker's rounding как осознанное решение."""
+    assert ExerciseFactory(base_value=10, progress=5).quantity(1) == 10  # 10.5 -> 10
+    assert ExerciseFactory(base_value=10, progress=25).quantity(1) == 12  # 12.5 -> 12
