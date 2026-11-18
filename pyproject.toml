@@ -13,6 +13,17 @@ DJANGO_SETTINGS_MODULE = "progresspulse.settings"
 python_files = ["test_*.py"]
 python_classes = ["Test*", "*Test"]
 python_functions = ["test_*"]
-addopts = "-v --tb=short"
+addopts = "-v --tb=short --cov=workouts --cov=progresspulse --cov-report=term-missing --cov-fail-under=75"
 testpaths = ["workouts/tests"]
 filterwarnings = ["ignore::DeprecationWarning:factory"]
+
+[tool.coverage.run]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/admin.py",
+    "manage.py",
+    "progresspulse/asgi.py",
+    "progresspulse/wsgi.py",
+    "progresspulse/settings.py",
+]
