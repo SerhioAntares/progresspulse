@@ -421,7 +421,7 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 82 тестами:
+Проект покрыт 82 тестами (pytest + unittest). Покрытие — 77%, CI блокирует мёрж при покрытии ниже 75%.
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -461,7 +461,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 82 тестов (unittest + pytest: модели, вьюхи, валидаторы, API, кэширование, Celery)
+- ✅ 82 теста, покрытие 77% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
 ### База данных и производительность
