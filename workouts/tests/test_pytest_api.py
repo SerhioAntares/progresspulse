@@ -1,7 +1,8 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.core.cache import cache
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from workouts.models import Log
 from workouts.services import today_cache_key
@@ -56,3 +57,73 @@ def test_deleting_log_invalidates_today_cache(client_logged_in, user):
         assert response.json()["has_log"] is False
     finally:
         cache.delete(today_cache_key(user.id))
+
+
+@pytest.mark.django_db
+def test_token_obtain_valid_credentials(api_client, user):
+    response = api_client.post("/api/token/", {"username": user.username, "password": "testpass123"}, format="json")
+    assert response.status_code == 200
+    assert "access" in response.data
+    assert "refresh" in response.data
+
+
+@pytest.mark.django_db
+def test_token_obtain_wrong_password(api_client, user):
+    response = api_client.post("/api/token/", {"username": user.username, "password": "wrong"}, format="json")
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_token_obtain_inactive_user(api_client, user):
+    user.is_active = False
+    user.save()
+    response = api_client.post("/api/token/", {"username": user.username, "password": "testpass123"}, format="json")
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_token_refresh_valid(api_client, user):
+    refresh = str(RefreshToken.for_user(user))
+    response = api_client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+    assert response.status_code == 200
+    assert "access" in response.data
+
+
+@pytest.mark.django_db
+def test_token_refresh_garbage(api_client, user):
+    response = api_client.post("/api/token/refresh/", {"refresh": "garbage"}, format="json")
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_token_verify_valid_access(api_client, user):
+    token = str(RefreshToken.for_user(user).access_token)
+    response = api_client.post("/api/token/verify/", {"token": token}, format="json")
+    assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_token_verify_garbage(api_client, user):
+    response = api_client.post("/api/token/verify/", {"token": "garbage"}, format="json")
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_protected_endpoint_with_valid_token(api_client, user):
+    token = str(RefreshToken.for_user(user).access_token)
+    response = api_client.get("/api/plans/", HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_protected_endpoint_with_garbage_token(api_client, user):
+    response = api_client.get("/api/plans/", HTTP_AUTHORIZATION="Bearer garbage")
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_protected_endpoint_with_expired_token(api_client, user):
+    token = RefreshToken.for_user(user).access_token
+    token.set_exp(lifetime=timedelta(seconds=-1))
+    response = api_client.get("/api/plans/", HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert response.status_code == 401

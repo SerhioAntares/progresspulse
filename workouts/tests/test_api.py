@@ -37,7 +37,7 @@ class PlanListAPITest(APITestCase):
         """Проверяет список планов неавторизованного пользователя."""
         self.client.logout()
         response = self.client.get(reverse("plan-list"))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertIn("detail", response.data)
 
 
@@ -114,7 +114,7 @@ class PlanActivateAPITest(APITestCase):
         """Проверяет активацию плана анонимным пользователем."""
         self.client.logout()
         response = self.client.post(reverse("plan-activate", kwargs={"pk": self.plan1.id}))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_get_not_allowed(self) -> None:
         """Проверяет GET запрос при активации плана."""
@@ -161,7 +161,7 @@ class LogCreateAPITest(APITestCase):
         self.client.logout()
         data = {"status": "done"}
         response = self.client.post(reverse("log-create"), data, format="json")
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(Log.objects.count(), 0)
 
     def test_get_not_allowed(self) -> None:
@@ -200,7 +200,7 @@ class ActivityCalendarAPITest(APITestCase):
         """Проверяет календарь активности от имени анонимного пользователя."""
         self.client.logout()
         response = self.client.get(reverse("activity-calendar"))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_invalid_month(self) -> None:
         """Проверяет календарь активности с неправильным месяцем."""
