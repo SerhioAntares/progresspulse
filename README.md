@@ -27,6 +27,7 @@
 - python-decouple (управление секретами)
 - django-redis (интеграция Redis с Django)
 - drf-spectacular (OpenAPI / Swagger)
+- djangorestframework-simplejwt (JWT-аутентификация для API)
 - Docker & Docker Compose
 - Whitenoise (раздача статики)
 - pre-commit (ruff, ruff-format, django-upgrade)
@@ -45,7 +46,7 @@
 - 📊 Автоматический расчет нагрузки упражнений для каждого дня
 - 📅 Календарь активности с отметками о выполнении
 - ❤️ Система лайков для публичных планов
-- 📱 REST API для мобильных клиентов (6 эндпоинтов)
+- 📱 REST API для мобильных клиентов (6 бизнес-эндпоинтов + 3 JWT-эндпоинта)
 
 ---
 
@@ -394,10 +395,19 @@ REST API реализован на Django REST Framework. Документаци
 | POST  | `/api/logs/`                         | Отметка тренировки на сегодня                  | Авторизованные |
 | GET   | `/api/today/`                        | Упражнения на сегодня по всем активным планам  | Авторизованные |
 | GET   | `/api/activity-calendar/`            | Прогресс за месяц (календарь активности)       | Авторизованные |
+| POST  | `/api/token/`                        | Получение пары JWT-токенов (access + refresh)  | Все (по логину/паролю) |
+| POST  | `/api/token/refresh/`                | Обновление access-токена по refresh            | Все (с валидным refresh) |
+| POST  | `/api/token/verify/`                 | Проверка валидности токена                     | Все |
 
 ### Аутентификация
 
-- **Session-based** (cookie). CSRF-токен обязателен для POST-запросов.
+Поддерживаются два способа аутентификации:
+
+- **Session-based** (cookie) — для HTML-интерфейса. CSRF-токен обязателен для POST-запросов.
+- **JWT** (Bearer-токен) — для API и мобильных клиентов. Access-токен живёт 15 минут, refresh — 7 дней. Токен передаётся в заголовке `Authorization: Bearer <access>`.
+
+`JWTAuthentication` стоит первым в `DEFAULT_AUTHENTICATION_CLASSES`, поэтому анонимный запрос к защищённому API возвращает **401 Unauthorized** (а не 403, как при session-only).
+
 - **Permissions**: `IsAuthenticated` для приватных эндпоинтов, `IsAuthenticatedOrReadOnly` для деталей плана.
 - **Безопасность**: чужие приватные ресурсы возвращают **404** (существование не раскрывается).
 
@@ -417,11 +427,31 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 {"id": 42, "date": "2026-10-05", "status": "done"}
 ```
 
+### Пример запроса с JWT
+
+```bash
+# 1. Получить токены
+curl -X POST https://progresspulse.ru/api/token/ \
+  -H "Content-Type: application/json" \
+  -d '{"username": "user", "password": "secret"}'
+# → {"access": "eyJ...", "refresh": "eyJ..."}
+
+# 2. Защищённый запрос с access-токеном
+curl https://progresspulse.ru/api/plans/ \
+  -H "Authorization: Bearer eyJ..."
+
+# 3. Обновить access по refresh
+curl -X POST https://progresspulse.ru/api/token/refresh/ \
+  -H "Content-Type: application/json" \
+  -d '{"refresh": "eyJ..."}'
+# → {"access": "eyJ..."}
+```
+
 ---
 
 ## 🧪 Тестирование
 
-Проект покрыт 82 тестами (pytest + unittest). Покрытие — 77%, CI блокирует мёрж при покрытии ниже 75%.
+Проект покрыт 94 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -432,6 +462,7 @@ curl -X POST https://progresspulse.ru/api/logs/ \
 - Задачи Celery — `workouts/tests/test_pytest_tasks.py` (pytest)
 - Формы — `workouts/tests/test_pytest_forms.py` (pytest)
 - Вьюхи (сброс пароля) — `workouts/tests/test_pytest_views.py` (pytest)
+- JWT-аутентификация — `workouts/tests/test_pytest_api.py` (pytest)
 
 Инструменты тестирования: `pytest`, `pytest-django`, `factory_boy`.
 
@@ -455,13 +486,13 @@ python manage.py test
 
 - ✅ Проект полностью готов к использованию
 - ✅ HTML-интерфейс и REST API реализованы
-- ✅ 6 API-эндпоинтов с документацией Swagger
+- ✅ 9 API-эндпоинтов (6 бизнес + 3 JWT) с документацией Swagger
 - ✅ Система прогрессии нагрузки и календарь активности
 
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 82 теста, покрытие 77% (порог в CI — 75%, ниже — мёрж блокируется)
+- ✅ 94 теста, покрытие 78% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -473,6 +504,7 @@ python manage.py test
 ### Безопасность
 
 - ✅ CSRF-защита на всех изменяющих эндпоинтах
+- ✅ JWT-аутентификация для API (access 15 мин / refresh 7 дней)
 - ✅ Проверка прав доступа (permissions)
 - ✅ Чужие приватные ресурсы возвращают 404
 - ✅ Защита от подмены id в формсетах (тест: test_cannot_edit_other_users_exercise_via_post)
