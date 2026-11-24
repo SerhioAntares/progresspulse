@@ -1,6 +1,8 @@
 """Общие фикстуры для pytest-тестов."""
 
 import pytest
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from workouts.tests.factories import PlanFactory, UserFactory
 
@@ -28,3 +30,15 @@ def client_logged_in(db, client, user):
 def plan(user):
     """План, принадлежащий `user`."""
     return PlanFactory(user=user)
+
+
+@pytest.fixture
+def api_client():
+    return APIClient()
+
+
+@pytest.fixture
+def auth_client(api_client, user):
+    refresh = RefreshToken.for_user(user)
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
+    return api_client
