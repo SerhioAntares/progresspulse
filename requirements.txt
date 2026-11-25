@@ -26,3 +26,4 @@ celery==5.6.3
 django-debug-toolbar==8.0.0
 pytest-cov==7.1.0
 djangorestframework-simplejwt==5.5.1
+django-ratelimit==4.1.0

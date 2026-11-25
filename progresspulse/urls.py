@@ -16,7 +16,6 @@ from django.urls import include, path, reverse_lazy
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from workouts import views as workouts_views
-from workouts.forms import AsyncPasswordResetForm
 
 urlpatterns = [
     # Админка
@@ -38,13 +37,7 @@ urlpatterns = [
     # Кастомный сброс пароля (через Celery)
     path(
         "accounts/password_reset/",
-        auth_views.PasswordResetView.as_view(
-            form_class=AsyncPasswordResetForm,
-            template_name="registration/password_reset_form.html",
-            email_template_name="registration/password_reset_email.html",
-            subject_template_name="registration/password_reset_subject.txt",
-            success_url=reverse_lazy("password_reset_done"),
-        ),
+        workouts_views.rate_limited_password_reset,
         name="password_reset",
     ),
     path(
@@ -70,6 +63,7 @@ urlpatterns = [
         name="password_reset_complete",
     ),
     # Стандартные маршруты Django (логин, выход и т.д.)
+    path("accounts/login/", workouts_views.rate_limited_login, name="login"),
     path("accounts/", include("django.contrib.auth.urls")),
     path("profile/", workouts_views.profile_view, name="profile"),
     # CRUD операции с планами тренировок

@@ -12,16 +12,18 @@ import logging
 from datetime import date
 
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, OuterRef
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
+from django_ratelimit.decorators import ratelimit
 
 from workouts.constants import MONTHS, MONTHS_SEL, PLANS_PER_PAGE, WEEKDAYS_SHORT
-from workouts.forms import ExerciseFormSet, GroupFormSet, PlanForm
+from workouts.forms import AsyncPasswordResetForm, ExerciseFormSet, GroupFormSet, PlanForm
 from workouts.models import Exercise, Group, Log, LogStatus, Plan, PlanStatus
 from workouts.services import ex_for_day, get_top_plans_cached, get_top_plans_queryset, get_user_plans_cached
 
@@ -46,6 +48,7 @@ def welcome(request) -> HttpResponse:
     return render(request, "welcome_page.html")
 
 
+@ratelimit(key="ip", rate="10/m", method="POST", block=True)
 def register(request) -> HttpResponse:
     """Регистрирует нового пользователя.
 
@@ -937,3 +940,23 @@ def like_plan(request, plan_id: int) -> HttpResponse:
     else:
         plan.liked_users.add(request.user)
     return redirect("plan_detail", plan_id=plan_id)
+
+
+@ratelimit(key="ip", rate="5/h", method="POST", block=True)
+def rate_limited_password_reset(request):
+    view = auth_views.PasswordResetView.as_view(
+        form_class=AsyncPasswordResetForm,
+        template_name="registration/password_reset_form.html",
+        email_template_name="registration/password_reset_email.html",
+        subject_template_name="registration/password_reset_subject.txt",
+        success_url=reverse_lazy("password_reset_done"),
+    )
+    return view(request)
+
+
+@ratelimit(key="ip", rate="10/m", method="POST", block=True)
+def rate_limited_login(request):
+    view = auth_views.LoginView.as_view(
+        template_name="registration/login.html"  # укажи свой шаблон, если нужно
+    )
+    return view(request)

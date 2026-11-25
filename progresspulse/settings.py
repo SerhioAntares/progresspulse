@@ -12,6 +12,9 @@ from pathlib import Path
 
 from decouple import config
 
+# Определяем, запущены ли тесты
+TESTING = "test" in sys.argv or "pytest" in sys.modules
+
 # ============================================
 # ОСНОВНЫЕ НАСТРОЙКИ ПРОЕКТА
 # ============================================
@@ -56,7 +59,15 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "20/min", "user": "100/min", "token": "5/min"},
 }
+if TESTING:
+    # В тестах отключаем лимиты, чтобы они не мешали
+    REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "ProgressPulse API",
@@ -162,9 +173,6 @@ STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 
 # Исходная папка со статикой
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
-
-# Определяем, запущены ли тесты
-TESTING = "test" in sys.argv or "pytest" in sys.modules
 
 # WhiteNoise для продакшена.
 # В тестах используем обычный StaticFilesStorage — манифест не нужен,
