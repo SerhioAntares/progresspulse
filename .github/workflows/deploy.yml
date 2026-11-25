@@ -74,9 +74,44 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           script: |
+            apt update
+            apt install docker-compose-v2 -y
             cd /root/progresspulse
-            git pull origin main
-            docker compose build
+
+            # 1. Пытаемся обновить код. Если git падает - CD должен упасть, но проект продолжит жить.
+            # Поэтому мы не используем set -e глобально, а ловим статус git pull.
+            if ! git fetch origin; then
+              echo "❌ ОШИБКА: не удалось скачать код с GitHub (git fetch). Деплой прерван. Сайт работает на старом коде."
+              exit 1
+            fi
+
+            if ! git reset --hard origin/main; then
+              echo "❌ ОШИБКА: не удалось обновить код (git reset). Деплой прерван. Сайт работает на старом коде."
+              exit 1
+            fi
+            echo "✅ Код успешно обновлен."
+
+            # 2. Пересобираем образ. Если не соберется - проект не ляжет, старый контейнер продолжит жить.
+            if ! docker compose build --no-cache web celery_worker; then
+              echo "❌ ОШИБКА: не удалось собрать Docker-образ. Деплой прерван. Сайт работает на старом коде."
+              exit 1
+            fi
+            echo "✅ Образы успешно собраны."
+
+            # 3. Поднимаем новые контейнеры.
             docker compose up -d
-            docker compose exec -T web python manage.py migrate
-            docker compose exec -T web python manage.py collectstatic --noinput
+
+            # 4. Выполняем команды внутри. Если миграции не применятся - это критично, вернем ошибку.
+            if ! docker compose exec -T web python manage.py migrate; then
+              echo "❌ ОШИБКА: не удалось применить миграции. Сайт может работать некорректно!"
+              exit 1
+            fi
+
+            # 5. Собираем статику от root, чтобы appuser не споткнулся о права.
+            if ! docker compose exec -T -u root web python manage.py collectstatic --noinput; then
+              echo "❌ ОШИБКА: не удалось собрать статику."
+              exit 1
+            fi
+            docker compose exec -T -u root web chown -R appuser:appuser /app/staticfiles
+
+            echo "🚀 Деплой успешно завершен!"
