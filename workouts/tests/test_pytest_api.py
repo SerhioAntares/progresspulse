@@ -127,3 +127,13 @@ def test_protected_endpoint_with_expired_token(api_client, user):
     token.set_exp(lifetime=timedelta(seconds=-1))
     response = api_client.get("/api/plans/", HTTP_AUTHORIZATION=f"Bearer {token}")
     assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_token_throttle_blocks_after_limit(api_client, user):
+    cache.clear()
+    for _ in range(5):
+        response = api_client.post("/api/token/", {"username": user.username, "password": "wrong"}, format="json")
+        assert response.status_code == 401
+    response = api_client.post("/api/token/", {"username": user.username, "password": "wrong"}, format="json")
+    assert response.status_code == 429
