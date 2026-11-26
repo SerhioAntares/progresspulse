@@ -451,7 +451,7 @@ curl -X POST https://progresspulse.ru/api/token/refresh/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 94 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
+Проект покрыт 98 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -463,6 +463,7 @@ curl -X POST https://progresspulse.ru/api/token/refresh/ \
 - Формы — `workouts/tests/test_pytest_forms.py` (pytest)
 - Вьюхи (сброс пароля) — `workouts/tests/test_pytest_views.py` (pytest)
 - JWT-аутентификация — `workouts/tests/test_pytest_api.py` (pytest)
+- Rate limiting — `workouts/tests/test_pytest_api.py`, `workouts/tests/test_pytest_views.py` (pytest)
 
 Инструменты тестирования: `pytest`, `pytest-django`, `factory_boy`.
 
@@ -492,7 +493,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 94 теста, покрытие 78% (порог в CI — 75%, ниже — мёрж блокируется)
+- ✅ 98 тестов, покрытие 80% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -508,6 +509,8 @@ python manage.py test
 - ✅ Проверка прав доступа (permissions)
 - ✅ Чужие приватные ресурсы возвращают 404
 - ✅ Защита от подмены id в формсетах (тест: test_cannot_edit_other_users_exercise_via_post)
+- ✅ Rate limiting для API (DRF Throttle: 20/min аноним, 100/min авторизованные)
+- ✅ Rate limiting для HTML-форм (django-ratelimit: логин, регистрация, сброс пароля)
 
 ### Инфраструктура
 
