@@ -3,11 +3,13 @@
 from calendar import Calendar
 from datetime import date
 
+from django.core.cache import cache
+from django.db import connection
 from django.db.models import BooleanField, Count, Exists, OuterRef, Q, Value
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
@@ -222,3 +224,31 @@ class TokenRateThrottle(AnonRateThrottle):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     throttle_classes = [TokenRateThrottle]
+
+
+class HealthCheckView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        health_status = {"status": "ok", "database": "ok", "cache": "ok"}
+        http_status = status.HTTP_200_OK
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+        except Exception as e:
+            health_status["status"] = "error"
+            health_status["database"] = f"error: {e}"
+            http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+
+        try:
+            cache.set("healthcheck", "ok", 5)
+            if cache.get("healthcheck") != "ok":
+                raise Exception("Cache return wrong value")
+        except Exception as e:
+            health_status["status"] = "error"
+            health_status["cache"] = f"error: {e}"
+            http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+
+        return Response(health_status, status=http_status)
