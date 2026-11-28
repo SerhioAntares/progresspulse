@@ -1,5 +1,6 @@
 """pytest тесты для вьюх приложения workouts."""
 
+import time
 from unittest.mock import patch
 
 import pytest
@@ -59,6 +60,7 @@ def test_register_rate_limit(client, user):
         }
         response = client.post("/register/", data)
         assert response.status_code != 403
+        time.sleep(0.05)
     data = {
         "username": "user_10",
         "email": "user_10@test.com",

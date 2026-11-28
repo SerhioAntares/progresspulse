@@ -398,6 +398,7 @@ REST API реализован на Django REST Framework. Документаци
 | POST  | `/api/token/`                        | Получение пары JWT-токенов (access + refresh)  | Все (по логину/паролю) |
 | POST  | `/api/token/refresh/`                | Обновление access-токена по refresh            | Все (с валидным refresh) |
 | POST  | `/api/token/verify/`                 | Проверка валидности токена                     | Все |
+| GET   | `/api/health/`                       | Проверка работоспособности (БД, Redis)         | Все |
 
 ### Аутентификация
 
@@ -451,7 +452,7 @@ curl -X POST https://progresspulse.ru/api/token/refresh/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 98 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
+Проект покрыт 100 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -493,7 +494,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 98 тестов, покрытие 80% (порог в CI — 75%, ниже — мёрж блокируется)
+- ✅ 100 тестов, покрытие 80% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
 ### База данных и производительность
@@ -518,6 +519,7 @@ python manage.py test
 - ✅ Проект задеплоен на VPS (`progresspulse.ru`)
 - ✅ CI/CD настроен через GitHub Actions
 - ✅ Резервное копирование БД (cron)
+- ✅ Healthcheck-эндпоинт для мониторинга (проверяет БД и Redis)
 
 ### Кэширование
 
