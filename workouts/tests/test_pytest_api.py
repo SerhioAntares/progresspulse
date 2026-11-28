@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 from django.core.cache import cache
@@ -137,3 +138,23 @@ def test_token_throttle_blocks_after_limit(api_client, user):
         assert response.status_code == 401
     response = api_client.post("/api/token/", {"username": user.username, "password": "wrong"}, format="json")
     assert response.status_code == 429
+
+
+@pytest.mark.django_db
+def test_healthcheck_success(api_client):
+    response = api_client.get("/api/health/")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.json()["database"] == "ok"
+    assert response.json()["cache"] == "ok"
+
+
+@patch("workouts.views_api.connection.cursor")
+@pytest.mark.django_db
+def test_healthcheck_db_failure(mock_cursor, api_client):
+    mock_cursor.side_effect = Exception("DB is down")
+    response = api_client.get("/api/health/")
+    assert response.status_code == 503
+    assert response.json()["status"] == "error"
+    assert "error" in response.json()["database"]
+    assert response.json()["cache"] == "ok"
