@@ -277,6 +277,12 @@ else:
 # ЛОГИРОВАНИЕ
 # ============================================
 
+workouts_handlers = ["file"]
+django_handlers = ["file"]
+if DEBUG:
+    workouts_handlers.append("console")
+    django_handlers.append("console")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -308,17 +314,27 @@ LOGGING = {
     },
     "loggers": {
         "django": {
-            "handlers": ["file", "console"],
+            "handlers": django_handlers,
             "level": "INFO",
             "propagate": True,
         },
         "workouts": {
-            "handlers": ["file", "console"],
-            "level": "DEBUG",
+            "handlers": workouts_handlers,
+            "level": "DEBUG" if DEBUG else "INFO",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["file"],
+            "level": "ERROR",
             "propagate": False,
         },
     },
 }
+
+if TESTING:
+    LOGGING["loggers"]["workouts"]["handlers"] = []
+    LOGGING["loggers"]["django"]["handlers"] = []
+    LOGGING["loggers"]["django.request"]["handlers"] = []
 
 # ============================================
 # DJANGO DEBUG TOOLBAR
