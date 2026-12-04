@@ -452,7 +452,7 @@ curl -X POST https://progresspulse.ru/api/token/refresh/ \
 
 ## 🧪 Тестирование
 
-Проект покрыт 100 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
+Проект покрыт 98 тестами (pytest + unittest). Покрытие — 78%, CI блокирует мёрж при покрытии ниже 75%.
 
 - Модели — `workouts/tests/test_models.py` (unittest), `workouts/tests/test_pytest_models.py` (pytest)
 - Валидаторы — `workouts/tests/test_validators.py` (unittest)
@@ -494,7 +494,7 @@ python manage.py test
 ### Качество кода
 
 - ✅ Код соответствует PEP8
-- ✅ 100 тестов, покрытие 80% (порог в CI — 75%, ниже — мёрж блокируется)
+- ✅ 98 тестов, покрытие 78% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
 ### База данных и производительность
