@@ -110,7 +110,7 @@ body { /*Вся страница*/
     padding: 14px 18px;
 }
 
-@media (max-width: 1680px) {  /*Медиа запрос, если ширина экрана менее 1800 пикселей*/
+@media (max-width: 1279px) {  /*Медиа запрос, если ширина экрана менее 1279 пикселей*/
     .mobile-header {  /*Шапка*/
         display: block;  /*Отображается*/
     }
@@ -168,15 +168,21 @@ body { /*Вся страница*/
     pointer-events: none; /*Сквозь ленту можно кликать*/
 }
 
-.left-strip { /*Левая лента*/
-    left: 340px;  /*Отступ слева ширина меню и плюс ещё чуть-чуть*/
-    width: 250px;  /*Ширина*/
+.left-strip {
+    left: calc(25.8vw); /* Центр свободного места слева */
+    transform: translateX(-50%);
+    width: 10vw;
+    max-width: 250px;
 }
 
-.right-strip { /*Права лента*/
-    left: calc(100% - 335px);  /*Калькулируем отступ от правого края*/
-    width: 250px;  /*Ширина*/
+.right-strip {
+    left: calc(75vw + 226px);
+    transform: translateX(-50%);
+    width: 10vw;
+    max-width: 250px;
+    right: auto;
 }
+
 .strip-inner { /*Содержимое лент*/
     display: flex; /*Гибкий контейнер для расположения картинок*/
     flex-direction: column; /*В столбик*/
