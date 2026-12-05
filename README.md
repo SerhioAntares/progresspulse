@@ -74,6 +74,43 @@
 
 ## 🏗️ Архитектура
 
+### Схема работы приложения
+
+```mermaid
+flowchart TD
+    %% Клиенты
+    Client[Браузер / Мобильное приложение]
+
+    %% Внешний слой
+    Nginx[Nginx: Reverse Proxy & Статика]
+
+    %% Бэкенд
+    Gunicorn[Gunicorn: WSGI Server]
+    Django[Django App]
+
+    %% Внутренние сервисы Django
+    DB[(PostgreSQL: Основная БД)]
+    Redis[(Redis: Кэш, Сессии)]
+    Celery[Celery Worker: Фоновые задачи]
+    SMTP[SMTP Mail.ru: Отправка писем]
+
+    %% Связи
+    Client -- "HTTPS / HTTP" --> Nginx
+    Nginx -- "HTTP (проксирование)" --> Gunicorn
+    Nginx -. "Раздача /static/" .-> Client
+
+    Gunicorn --> Django
+
+    Django -- "SQL" --> DB
+    Django -- "Чтение/Запись (кэш, сессии)" --> Redis
+    Django -- "Постановка задач" --> Redis
+
+    Redis -- "Чтение задач (брокер)" --> Celery
+    Celery -- "Отправка email" --> SMTP
+```
+
+### Структура проекта
+
 ```
 ProgressPulse/
 ├── progresspulse/               # Настройки проекта
