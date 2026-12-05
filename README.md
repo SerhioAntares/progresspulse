@@ -13,6 +13,32 @@
 
 ---
 
+## 🖼️ Интерфейс
+
+### Десктопная версия
+
+| Главная страница | Список планов |
+| :---: | :---: |
+| ![Главная](docs/screenshots/01-home-desktop.jpg) | ![Список планов](docs/screenshots/02-plans-list.jpg) |
+
+| Детали плана | Календарь активности |
+| :---: | :---: |
+| ![Детали плана](docs/screenshots/03-plan-detail.jpg) | ![Календарь](docs/screenshots/04-activity-calendar.jpg) |
+
+| Swagger UI (Документация API) |
+| :---: |
+| ![Swagger](docs/screenshots/05-swagger-api.jpg) |
+
+### Мобильная версия
+
+Интерфейс полностью адаптирован: на экранах уже 1250px сайдбар скрывается, а для навигации появляется бургер-меню.
+
+<div align="center">
+  <img src="docs/screenshots/06-mobile-menu.jpg" width="300" alt="Мобильное меню">
+</div>
+
+---
+
 ## 🛠️ Технологии
 
 ### Бэкенд
@@ -89,6 +115,8 @@ ProgressPulse/
 │   ├── css/
 │   ├── js/
 │   └── images/
+├── docs/                        # Документация
+│   └── screenshots/             # Скриншоты интерфейса для README
 │
 ├── .github/                     # CI/CD настройки
 │   └── workflows/
