@@ -108,7 +108,7 @@ jobs:
             fi
 
             # 5. Собираем статику от root, чтобы appuser не споткнулся о права.
-            if ! docker compose exec -T -u root web python manage.py collectstatic --noinput --ignore="admin/css/*" --ignore="rest_framework/css/*"; then
+            if ! docker compose exec -T -u root web python manage.py collectstatic --noinput --ignore="admin/css/*" --ignore="rest_framework/css/*.map"; then
               echo "❌ ОШИБКА: не удалось собрать статику."
               exit 1
             fi
