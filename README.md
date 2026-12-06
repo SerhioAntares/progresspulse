@@ -170,7 +170,6 @@ ProgressPulse/
 ├── docker-compose.yml           # Оркестрация контейнеров
 ├── entrypoint.sh                # Точка входа в контейнер
 ├── manage.py                    # Django-скрипт управления
-├── Procfile                     # Конфигурация для деплоя (PythonAnywhere)
 ├── pyproject.toml               # Конфиг ruff и pytest
 ├── requirements.txt             # Зависимости проекта
 ├── LICENSE                      # Лицензия MIT
@@ -179,7 +178,7 @@ ProgressPulse/
 
 ---
 
-## 🚀 Кэширование (Redis)
+## 🧠 Кэширование (Redis)
 
 В проекте используется Redis для кэширования и хранения сессий.
 
@@ -188,7 +187,7 @@ ProgressPulse/
 - **Сессии** — в Redis вместо БД. Быстрее, работает с несколькими воркерами.
 - **Список планов пользователя (HTML)** — кэш с явной инвалидацией через Django signals (`post_save`, `post_delete`, `m2m_changed`).
 - **Топ публичных планов (анонимные)** — кэш с TTL 5 минут. Для авторизованных не кэшируется (персонализация `is_user_liked`).
-- **API `/api/today/`** — кэш с датой в ключе (`today:user:{id}:{date}`), TTL 1 час. Инвалидация при изменении активного плана, групп, упражнений.
+- **API `/api/today/`** — кэш с датой в ключе (`today:user:{id}:{date}`), TTL 1 час. Инвалидация при изменении активного плана, групп, упражнений, а также при создании или удалении лога за сегодня.
 
 ### Что НЕ кэшируется и почему
 
@@ -426,16 +425,16 @@ ProgressPulse/
 3. **Добавьте строки для ежедневного бэкапа и очистки старых:**
    ```
    # Ежедневный бэкап базы данных в 3:00
-   0 3 * * * cd /root/progresspulse && docker compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +\%Y-\%m-\%d).json
+   0 3 * * * cd /root/progresspulse && docker compose exec -T db pg_dump -U progresspulse_user progresspulse > /root/backups/backup_$(date +\%Y-\%m-\%d).sql
 
    # Удаление бэкапов старше 14 дней в 4:00
-   0 4 * * * find /root/backups -name "*.json" -mtime +14 -delete
+   0 4 * * * find /root/backups -name "*.sql" -mtime +14 -delete
    ```
 
 4. **Для ручного бэкапа выполните:**
    ```bash
    cd /root/progresspulse
-   docker compose exec -T web python manage.py dumpdata > /root/backups/backup_$(date +%Y-%m-%d).json
+   docker compose exec -T db pg_dump -U progresspulse_user progresspulse > /root/backups/backup_$(date +%Y-%m-%d).sql
    ```
 
 Бэкапы будут сохраняться в папку `/root/backups/`. Хранятся последние 14 дней.
@@ -479,22 +478,6 @@ REST API реализован на Django REST Framework. Документаци
 ### Пример запроса
 
 ```bash
-curl -X POST https://progresspulse.ru/api/logs/ \
-  -H "Content-Type: application/json" \
-  -b "sessionid=..." \
-  -H "X-CSRFToken: ..." \
-  -d '{"status": "done"}'
-```
-
-### Пример ответа
-
-```json
-{"id": 42, "date": "2026-10-05", "status": "done"}
-```
-
-### Пример запроса с JWT
-
-```bash
 # 1. Получить токены
 curl -X POST https://progresspulse.ru/api/token/ \
   -H "Content-Type: application/json" \
@@ -510,6 +493,12 @@ curl -X POST https://progresspulse.ru/api/token/refresh/ \
   -H "Content-Type: application/json" \
   -d '{"refresh": "eyJ..."}'
 # → {"access": "eyJ..."}
+```
+
+### Пример ответа
+
+```json
+{"id": 42, "date": "2026-10-05", "status": "done"}
 ```
 
 ---
@@ -544,20 +533,20 @@ pytest
 
 ### Функционал
 
-- ✅ Проект полностью готов к использованию
+- ✅ MVP развёрнут в продакшене и уже используется (автор и первые пользователи).
 - ✅ HTML-интерфейс и REST API реализованы
 - ✅ 10 API-эндпоинтов (7 бизнес + 3 JWT) с документацией Swagger
 - ✅ Система прогрессии нагрузки и календарь активности
 
 ### Качество кода
 
-- ✅ Код соответствует PEP8
+- ✅ Код проверяется ruff и ruff-format в pre-commit
 - ✅ 98 тестов, покрытие 78% (порог в CI — 75%, ниже — мёрж блокируется)
 - ✅ Логирование настроено
 
-### База данных и производительность
+### База данных
 
-- ✅ Оптимизированы запросы к БД (устранены N+1)
+- ✅ Устранены N+1 запросы (например, при копировании плана использован prefetch_related и select_related).
 - ✅ Уникальность записей на уровне БД (`UniqueConstraint`)
 - ✅ Индексы для частых запросов
 
