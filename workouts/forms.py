@@ -7,6 +7,8 @@
 - Формсеты для массового редактирования
 """
 
+import logging
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
@@ -16,8 +18,10 @@ from django.forms import inlineformset_factory, modelformset_factory
 
 from workouts.constants import MAX_EXERCISES_PER_GROUP, MAX_GROUPS_PER_PLAN
 from workouts.models import Exercise, Group, Plan
-from workouts.tasks import send_password_reset_email
+from workouts.tasks import _send_email_sync, send_password_reset_email
 from workouts.validators import validate_no_forbidden_words, validate_no_special_chars
+
+logger = logging.getLogger("workouts")
 
 
 class UniqueEmailMixin:
@@ -238,12 +242,22 @@ class AsyncPasswordResetForm(PasswordResetForm):
             "token": context.get("token"),
             "protocol": context.get("protocol"),
         }
-
-        send_password_reset_email.delay(
-            subject_template_name=subject_template_name,
-            email_template_name=email_template_name,
-            context=safe_context,
-            from_email=from_email,
-            to_email=to_email,
-            html_email_template_name=html_email_template_name,
-        )
+        try:
+            send_password_reset_email.delay(
+                subject_template_name=subject_template_name,
+                email_template_name=email_template_name,
+                context=safe_context,
+                from_email=from_email,
+                to_email=to_email,
+                html_email_template_name=html_email_template_name,
+            )
+        except Exception as e:
+            logger.warning(f"Celery error: {e}. Sending synchronously.")
+            _send_email_sync(
+                subject_template_name=subject_template_name,
+                email_template_name=email_template_name,
+                context=safe_context,
+                from_email=from_email,
+                to_email=to_email,
+                html_email_template_name=html_email_template_name,
+            )
