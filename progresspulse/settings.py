@@ -64,6 +64,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {"anon": "20/min", "user": "100/min", "token": "5/min"},
+    "NUM_PROXIES": 1,
 }
 if TESTING:
     # В тестах отключаем лимиты, чтобы они не мешали
@@ -81,6 +82,7 @@ SPECTACULAR_SETTINGS = {
 # ============================================
 
 MIDDLEWARE = [
+    "workouts.middleware.RealIPMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
