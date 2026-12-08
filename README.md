@@ -573,6 +573,7 @@ pytest
 - ✅ Защита от подмены id в формсетах (тест: test_cannot_edit_other_users_exercise_via_post)
 - ✅ Rate limiting для API (DRF Throttle: 20/min аноним, 100/min авторизованные)
 - ✅ Rate limiting для HTML-форм (django-ratelimit: логин, регистрация, сброс пароля)
+- ✅ Настроен `RealIPMiddleware` для получения реальных IP клиентов за Nginx (корректная работа rate limiting и throttling)
 
 ### Инфраструктура
 
