@@ -168,3 +168,17 @@ def get_today_workout_cached(user):
     data = {"has_log": has_log, "exercises": ex_to_do}
     cache.set(cache_key, data, timeout=3600)
     return data
+
+
+def is_redis_available():
+    """Проверяет, доступен ли Redis, и если нет, возвращает ошибку."""
+    availability = True
+    error = None
+    try:
+        cache.set("healthcheck", "ok", 5)
+        if cache.get("healthcheck") != "ok":
+            availability = False
+            raise Exception("Cache return wrong value")
+    except Exception as e:
+        error = e
+    return (availability, error)

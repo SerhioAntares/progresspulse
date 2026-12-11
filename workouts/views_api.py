@@ -3,7 +3,6 @@
 from calendar import Calendar
 from datetime import date
 
-from django.core.cache import cache
 from django.db import connection
 from django.db.models import BooleanField, Count, Exists, OuterRef, Q, Value
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -26,7 +25,7 @@ from workouts.serializers import (
     PlanListSerializer,
     TodaySerializer,
 )
-from workouts.services import get_today_workout_cached
+from workouts.services import get_today_workout_cached, is_redis_available
 
 
 class PlanViewSet(ReadOnlyModelViewSet):
@@ -242,13 +241,10 @@ class HealthCheckView(APIView):
             health_status["database"] = f"error: {e}"
             http_status = status.HTTP_503_SERVICE_UNAVAILABLE
 
-        try:
-            cache.set("healthcheck", "ok", 5)
-            if cache.get("healthcheck") != "ok":
-                raise Exception("Cache return wrong value")
-        except Exception as e:
+        redis_available, redis_error = is_redis_available()
+        if not redis_available:
             health_status["status"] = "error"
-            health_status["cache"] = f"error: {e}"
+            health_status["cache"] = f"error: {redis_error}"
             http_status = status.HTTP_503_SERVICE_UNAVAILABLE
 
         return Response(health_status, status=http_status)
