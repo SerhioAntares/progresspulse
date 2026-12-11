@@ -92,6 +92,15 @@
             </div>
         </div>
         {% endfor %}
+        {% if not request.redis_available %}
+            <div class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="3000">
+                <div class="toast-header">
+                    <strong class="me-auto">⚠️ Предупреждение</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+                </div>
+                <div class="toast-body">Сайт работает в ограниченном режиме: вход и регистрация временно недоступны.</div>
+            </div>
+        {% endif %}
     </div>
 </body>
 </html>
