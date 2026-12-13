@@ -136,6 +136,7 @@ ProgressPulse/
 │   ├── constants.py             # Константы и вспомогательные функции
 │   ├── forms.py                 # Формы для работы с данными
 │   ├── models.py                # Модели (Plan, Group, Exercise, Log)
+│   ├── middleware.py            # Кастомные middleware (RealIP, RedisStatus)
 │   ├── serializers.py           # Сериализаторы DRF
 │   ├── services.py              # Бизнес-логика
 │   ├── signals.py               # Signals для инвалидации кэша
@@ -202,7 +203,8 @@ ProgressPulse/
 - **`CACHES`** с `RedisCache` (`django-redis`).
 - **`SESSION_ENGINE`** — сессии в Redis.
 - **`IGNORE_EXCEPTIONS: True`** — приложение не падает с 500-й ошибкой при недоступности Redis. Однако сессии и фоновые задачи (Celery) временно недоступны. Публичные страницы и API продолжают отвечать.
-- **Важно:** при недоступности Redis отключаются как DRF throttling (API), так и django-ratelimit (формы), так как оба используют кэш для счётчиков. Это осознанный компромисс: мы жертвуем защитой от брутфорса на время сбоя, чтобы сохранить доступность сайта для честных пользователей.
+- **Graceful degradation (UX):** если Redis недоступен, на всех страницах показывается предупреждающий баннер, а страницы входа, регистрации и сброса пароля заменяются на заглушку с сообщением «Сайт временно недоступен». Это позволяет пользователю понять, что проблема временная и разработчик уже работает над ней.
+- **Важно:** при недоступности Redis DRF throttling (API) и django-ratelimit (формы) не работают, так как счётчики хранятся в кэше. Это осознанный компромисс: мы жертвуем защитой от брутфорса на время сбоя, чтобы сохранить доступность сайта. При этом страницы входа, регистрации и сброса пароля блокируются заглушкой (защита от брутфорса через формы), но эндпоинт `/api/token/` остаётся доступным (JWT-аутентификация), и его throttling временно отключён.
 - **`KEY_PREFIX: "progresspulse"`** — все ключи с префиксом.
 - **В тестах** — `LocMemCache` (не требует Redis в CI).
 
@@ -240,42 +242,58 @@ ProgressPulse/
 ## 🐳 Установка и запуск
 
 ### Требования
+
+**Для запуска через Docker (рекомендуется):**
+- Git
+- Docker с Compose v2 (Docker Desktop для Windows/macOS или Docker Engine с пакетом `docker-compose-plugin` для Linux). Проверка: `docker compose version`
+
+**Для запуска без Docker:**
+- Git
 - Python 3.12+
-- PostgreSQL 15+ (или SQLite для разработки)
-- Docker (опционально)
+- PostgreSQL 15+
+- Redis 7+ (сессии, кэш и брокер Celery)
 
 ### Через Docker (рекомендуется)
 
-1. **Убедитесь, что Docker установлен** на вашем компьютере
-
-2. **Клонируйте репозиторий**
+1. **Клонируйте репозиторий**
    ```bash
    git clone https://github.com/SerhioAntares/progresspulse.git
    cd progresspulse
    ```
 
-3. **Настройте переменные окружения**
+2. **Создайте файл переменных окружения**
+
+   Linux / macOS / Windows PowerShell:
    ```bash
    cp .env.example .env
    ```
-   Отредактируйте `.env`, указав свои настройки.
-
-4. **Соберите и запустите контейнеры**
-   ```bash
-   docker compose up -d
+   Windows cmd:
+   ```bat
+   copy .env.example .env
    ```
+   Значения по умолчанию в `.env.example` подходят для локального запуска.
+   Для отправки писем (сброс пароля) укажите данные SMTP — без них остальные функции работают.
 
-5. **Примените миграции**
+3. **Соберите и запустите контейнеры**
+   ```bash
+   docker compose up -d --build
+   docker compose ps
+   ```
+   Дождитесь, пока все сервисы перейдут в состояние `running` / `healthy`.
+
+4. **Примените миграции**
    ```bash
    docker compose exec web python manage.py migrate
    ```
 
-6. **Создайте суперпользователя**
+5. **Создайте суперпользователя**
    ```bash
    docker compose exec web python manage.py createsuperuser
    ```
 
 После этого проект будет доступен по адресу: `http://localhost:8000`
+
+Остановка: `docker compose down`. Остановка с удалением данных БД: `docker compose down -v`.
 
 ### Локальный запуск (без Docker)
 
@@ -287,14 +305,13 @@ ProgressPulse/
 
 2. **Создайте и активируйте виртуальное окружение**
 
-   **Linux / Mac:**
+   Linux / macOS:
    ```bash
    python -m venv venv
    source venv/bin/activate
    ```
-
-   **Windows:**
-   ```bash
+   Windows (PowerShell):
+   ```powershell
    python -m venv venv
    venv\Scripts\activate
    ```
@@ -304,19 +321,18 @@ ProgressPulse/
    pip install -r requirements.txt
    ```
 
-4. **Настройте переменные окружения**
-   ```bash
-   cp .env.example .env
-   ```
-   Отредактируйте `.env`, указав свои настройки (PostgreSQL).
+4. **Подготовьте PostgreSQL и Redis**
 
-5. **Примените миграции**
+   Создайте базу данных и пользователя PostgreSQL, убедитесь, что Redis запущен.
+
+5. **Настройте переменные окружения**
+
+   Скопируйте `.env.example` в `.env` (`cp` или `copy`) и укажите параметры PostgreSQL и Redis.
+   Названия переменных описаны в комментариях `.env.example`.
+
+6. **Примените миграции и создайте суперпользователя**
    ```bash
    python manage.py migrate
-   ```
-
-6. **Создайте суперпользователя**
-   ```bash
    python manage.py createsuperuser
    ```
 
@@ -325,7 +341,13 @@ ProgressPulse/
    python manage.py runserver
    ```
 
-После этого проект будет доступен по адресу: `http://localhost:8000`
+Проект будет доступен по адресу: `http://localhost:8000`
+
+Для фоновых задач (письма) в отдельном терминале запустите воркер Celery:
+```bash
+celery -A progresspulse worker -l info
+```
+На Windows добавьте `-P solo`.
 
 ---
 
@@ -335,56 +357,55 @@ ProgressPulse/
 
 👉 **[https://progresspulse.ru](https://progresspulse.ru)**
 
-### Требования для деплоя
-- VPS с Ubuntu (или другим Linux)
-- Docker & Docker Compose
-- Nginx (проксирование запросов)
-- Certbot (Let's Encrypt SSL)
-- Домен, привязанный к IP сервера
+Ниже — инструкция для повторного развёртывания на чистом сервере.
 
-### Инструкция по деплою (для повторного развертывания)
+### Требования
+- VPS с Ubuntu 22.04 или 24.04, пользователь с правами `sudo`
+- Домен, у которого A-записи `your_domain.ru` и `www.your_domain.ru` указывают на IP сервера
+- Открытые порты 80 и 443 (при включённом `ufw`: `sudo ufw allow 'Nginx Full'`)
 
-1. **Установите Docker и Docker Compose v2 (официальный скрипт)** на сервер
+### Инструкция
+
+1. **Установите Docker и Compose v2**
+
+   Выполните шаги из [официальной инструкции Docker для Ubuntu](https://docs.docker.com/engine/install/ubuntu/) (способ «apt repository»), затем разрешите работу без `sudo`:
    ```bash
-   curl -fsSL https://get.docker.com | sh
+   sudo usermod -aG docker $USER
+   ```
+   Выйдите из сессии и зайдите снова, затем проверьте:
+   ```bash
+   docker compose version
    ```
 
-2. **Склонируйте репозиторий**
+2. **Установите Nginx и Certbot**
    ```bash
+   sudo apt update
+   sudo apt install -y nginx certbot python3-certbot-nginx
+   ```
+
+3. **Склонируйте репозиторий и настройте окружение**
+   ```bash
+   cd ~
    git clone https://github.com/SerhioAntares/progresspulse.git
    cd progresspulse
-   ```
-
-3. **Настройте переменные окружения**
-   ```bash
    cp .env.example .env
    ```
-   Отредактируйте `.env`, указав свои настройки (PostgreSQL, домен).
+   Отредактируйте `.env`: секретный ключ, пароли PostgreSQL, домен, `DEBUG=False`, данные SMTP.
 
-4. **Запустите проект**
+4. **Запустите проект и подготовьте БД**
    ```bash
-   docker compose up -d
+   docker compose up -d --build
+   docker compose exec web python manage.py migrate
+   docker compose exec web python manage.py createsuperuser
    ```
 
-5. **Настройте Nginx для проксирования запросов на порт 8000**
+5. **Настройте Nginx (сначала только HTTP)**
 
-   **Пример конфигурационного Nginx: (/etc/nginx/sites-available/progresspulse)**
+   Создайте файл `/etc/nginx/sites-available/progresspulse`:
    ```nginx
    server {
-       listen 443 ssl;
+       listen 80;
        server_name your_domain.ru www.your_domain.ru;
-
-       ssl_certificate /etc/letsencrypt/live/your_domain.ru/fullchain.pem;
-       ssl_certificate_key /etc/letsencrypt/live/your_domain.ru/privkey.pem;
-
-       location /static/ {
-           alias /root/progresspulse/staticfiles/;
-           expires 30d;
-       }
-
-       location /media/ {
-           alias /root/progresspulse/media/;
-       }
 
        location / {
            proxy_pass http://127.0.0.1:8000;
@@ -394,28 +415,34 @@ ProgressPulse/
            proxy_set_header X-Forwarded-Proto $scheme;
        }
    }
-
-   server {
-       listen 80;
-       server_name your_domain.ru www.your_domain.ru;
-       return 301 https://$server_name$request_uri;
-   }
    ```
-
-6. **Установите SSL-сертификат через Let's Encrypt**
+   Включите конфигурацию и перезагрузите Nginx:
    ```bash
-   certbot --nginx -d your_domain.ru -d www.your_domain.ru
+   sudo ln -s /etc/nginx/sites-available/progresspulse /etc/nginx/sites-enabled/progresspulse
+   sudo nginx -t
+   sudo systemctl reload nginx
    ```
+   Статика раздаётся самим приложением через Whitenoise, отдельная настройка `location /static/` не требуется.
 
-После этого проект будет доступен по вашему домену.
+6. **Получите SSL-сертификат**
+   ```bash
+   sudo certbot --nginx --redirect -d your_domain.ru -d www.your_domain.ru
+   ```
+   Certbot сам добавит HTTPS-блок и редирект с HTTP на HTTPS в конфигурацию Nginx.
+
+7. **Проверьте работу**
+   ```bash
+   curl https://your_domain.ru/api/health/
+   sudo certbot renew --dry-run
+   ```
 
 ### Резервное копирование базы данных (рекомендуется)
 
-Для защиты данных настройте автоматическое резервное копирование.
+Подставьте `<DB_USER>` и `<DB_NAME>` из вашего `.env`.
 
 1. **Создайте папку для бэкапов:**
    ```bash
-   mkdir -p /root/backups
+   mkdir -p ~/backups && chmod 700 ~/backups
    ```
 
 2. **Откройте crontab:**
@@ -424,23 +451,31 @@ ProgressPulse/
    ```
 
 3. **Добавьте строки для ежедневного бэкапа и очистки старых:**
-   ```
-   # Ежедневный бэкап базы данных в 3:00
-   0 3 * * * cd /root/progresspulse && docker compose exec -T db pg_dump -U progresspulse_user progresspulse > /root/backups/backup_$(date +\%Y-\%m-\%d).sql
 
-   # Удаление бэкапов старше 14 дней в 4:00
-   0 4 * * * find /root/backups -name "*.sql" -mtime +14 -delete
-   ```
-
-4. **Для ручного бэкапа выполните:**
+   Ежедневный бэкап базы данных в 3:00
    ```bash
-   cd /root/progresspulse
-   docker compose exec -T db pg_dump -U progresspulse_user progresspulse > /root/backups/backup_$(date +%Y-%m-%d).sql
+   0 3 * * * cd $HOME/progresspulse && docker compose exec -T db pg_dump -U <DB_USER> <DB_NAME> > $HOME/backups/backup_$(date +%Y-%m-%d).sql
    ```
 
-Бэкапы будут сохраняться в папку `/root/backups/`. Хранятся последние 14 дней.
+   Удаление бэкапов старше 14 дней в 4:00
+   ```bash
+   0 4 * * * find $HOME/backups -name "*.sql" -mtime +14 -delete
+   ```
 
-Примечание: для продакшена рекомендуется настроить выгрузку бэкапов в S3-хранилище или на другой сервер.
+
+4. **Ручной бэкап:**
+   ```bash
+   cd ~/progresspulse
+   docker compose exec -T db pg_dump -U <DB_USER> <DB_NAME> > ~/backups/backup_$(date +%Y-%m-%d).sql
+   ```
+
+5. **Восстановление из бэкапа:**
+   ```bash
+   cd ~/progresspulse
+   docker compose exec -T db psql -U <DB_USER> <DB_NAME> < ~/backups/backup_YYYY-MM-DD.sql
+   ```
+
+Хранятся последние 14 дней. Для продакшена рекомендуется дополнительно выгружать бэкапы в S3-хранилище или на другой сервер.
 
 ---
 
@@ -466,7 +501,9 @@ REST API реализован на Django REST Framework. Документаци
 | POST  | `/api/token/verify/`                 | Проверка валидности токена                     | Все |
 | GET   | `/api/health/`                       | Проверка работоспособности (БД, Redis)         | Все |
 
-- **Мониторинг:** эндпоинт `/api/health/` проверяется через UptimeRobot (каждые 5 минут). При недоступности БД или Redis приходит уведомление на email.
+### Мониторинг
+
+Эндпоинт `/api/health/` проверяется через **UptimeRobot** (каждые 5 минут). При недоступности БД или Redis приходит уведомление на email.
 
 ### Аутентификация
 
@@ -512,7 +549,9 @@ curl -X POST https://progresspulse.ru/api/logs/ \
   -d '{"status": "done"}'
 ```
 
-### Пример ответа 201 Created (при повторном POST за тот же день вернётся 200 OK, так как запись обновляется).
+### Пример ответа
+
+201 Created (при повторном POST за тот же день вернётся 200 OK, так как запись обновляется).
 
 ```json
 {"id": 42, "date": "2026-10-05", "status": "done"}
@@ -576,7 +615,7 @@ pytest
 - ✅ Защита от подмены id в формсетах (тест: test_cannot_edit_other_users_exercise_via_post)
 - ✅ Rate limiting для API (DRF Throttle: 20/min аноним, 100/min авторизованные)
 - ✅ Rate limiting для HTML-форм (django-ratelimit: логин, регистрация, сброс пароля)
-- ✅ Настроен `RealIPMiddleware` для получения реальных IP клиентов за Nginx (корректная работа rate limiting и throttling)
+- ✅ Настроен `RealIPMiddleware` и `NUM_PROXIES = 1` для получения реальных IP клиентов за Nginx (корректная работа rate limiting и throttling, защита от подмены `X-Forwarded-For`).
 
 ### Инфраструктура
 
