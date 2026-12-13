@@ -13,9 +13,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gcc libpq-dev && \
     rm -rf /var/lib/apt/lists/*
 
-# Создаём папку для логов и даём права appuser
-RUN mkdir -p /app/logs && chown -R appuser:appuser /app
-
 # Копируем и устанавливаем зависимости
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
