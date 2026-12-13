@@ -1,14 +1,18 @@
 #!/bin/sh
 
+# Создаём папки (от root)
+mkdir -p /app/logs /app/staticfiles
+chown -R appuser:appuser /app/logs /app/staticfiles
+
 # Применяем миграции
 python manage.py migrate --noinput
 
 # Собираем статику
 python manage.py collectstatic --noinput --clear
 
-# Запускаем то, что передали в command (или gunicorn по умолчанию)
+# Переключаемся на appuser и запускаем
 if [ $# -eq 0 ]; then
-    exec gunicorn --bind 0.0.0.0:8000 progresspulse.wsgi:application
+    exec gosu appuser gunicorn --bind 0.0.0.0:8000 progresspulse.wsgi:application
 else
-    exec "$@"
+    exec gosu appuser "$@"
 fi
