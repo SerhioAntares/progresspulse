@@ -18,7 +18,6 @@ services:
   web:
     build: .
     container_name: progresspulse_web
-    user: "1000:1000"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
