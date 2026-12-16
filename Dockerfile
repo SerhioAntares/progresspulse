@@ -10,7 +10,7 @@ RUN useradd -m -u 1000 appuser
 
 # Устанавливаем системные зависимости
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev gosu && \
+    apt-get install -y --no-install-recommends gcc libpq-dev && \
     rm -rf /var/lib/apt/lists/*
 
 # Копируем и устанавливаем зависимости
@@ -26,6 +26,9 @@ RUN chmod +x /entrypoint.sh
 
 # Меняем владельца всех скопированных файлов
 RUN chown -R appuser:appuser /app
+
+# Переключаемся на appuser
+USER appuser
 
 EXPOSE 8000
 

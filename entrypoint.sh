@@ -1,8 +1,9 @@
 #!/bin/sh
 
-# Создаём папки (от root)
-mkdir -p /app/logs /app/staticfiles
-chown -R appuser:appuser /app/logs /app/staticfiles
+# Если это celery_worker (по hostname или переменной), не делаем миграции
+if [ "$HOSTNAME" = "progresspulse_celery" ]; then
+    exec celery -A progresspulse worker --loglevel=info
+fi
 
 # Применяем миграции
 python manage.py migrate --noinput
@@ -10,9 +11,4 @@ python manage.py migrate --noinput
 # Собираем статику
 python manage.py collectstatic --noinput --clear
 
-# Переключаемся на appuser и запускаем
-if [ $# -eq 0 ]; then
-    exec gosu appuser gunicorn --bind 0.0.0.0:8000 progresspulse.wsgi:application
-else
-    exec gosu appuser "$@"
-fi
+exec gunicorn --bind 0.0.0.0:8000 progresspulse.wsgi:application
