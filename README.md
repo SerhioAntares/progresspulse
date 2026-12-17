@@ -251,7 +251,7 @@ ProgressPulse/
 - Git
 - Python 3.12+
 - PostgreSQL 15+
-- Redis 7+ (сессии, кэш и брокер Celery)
+- Redis 7+ (сессии, кэш и брокер Celery). На Windows Redis удобнее запускать через WSL2.
 
 ### Через Docker (рекомендуется)
 
@@ -277,16 +277,14 @@ ProgressPulse/
 3. **Соберите и запустите контейнеры**
    ```bash
    docker compose up -d --build
-   docker compose ps
+   docker compose logs -f web
    ```
-   Дождитесь, пока все сервисы перейдут в состояние `running` / `healthy`.
+   Миграции и сборка статики выполняются автоматически при старте контейнера `web`.
+   Дождитесь в логах строки `Listening at: http://0.0.0.0:8000` и нажмите `Ctrl+C`
+   (контейнеры продолжат работу). Проверить статусы можно командой `docker compose ps`:
+   `db` и `redis` должны быть `healthy`, остальные сервисы — `running`.
 
-4. **Примените миграции**
-   ```bash
-   docker compose exec web python manage.py migrate
-   ```
-
-5. **Создайте суперпользователя**
+4. **Создайте суперпользователя**
    ```bash
    docker compose exec web python manage.py createsuperuser
    ```
@@ -315,6 +313,8 @@ ProgressPulse/
    python -m venv venv
    venv\Scripts\activate
    ```
+   Если PowerShell запрещает запуск скриптов, выполните в этом же окне:
+   `Set-ExecutionPolicy -Scope Process Bypass`
 
 3. **Установите зависимости**
    ```bash
@@ -323,12 +323,21 @@ ProgressPulse/
 
 4. **Подготовьте PostgreSQL и Redis**
 
-   Создайте базу данных и пользователя PostgreSQL, убедитесь, что Redis запущен.
+   Подключитесь к PostgreSQL суперпользователем (`psql -U postgres`, на Linux: `sudo -u postgres psql`) и выполните:
+   ```sql
+   CREATE USER db_user WITH PASSWORD 'db_password' CREATEDB;
+   CREATE DATABASE db_name OWNER db_user;
+   ```
+   Эти значения совпадают с `.env.example`. Убедитесь, что Redis запущен.
 
 5. **Настройте переменные окружения**
 
-   Скопируйте `.env.example` в `.env` (`cp` или `copy`) и укажите параметры PostgreSQL и Redis.
-   Названия переменных описаны в комментариях `.env.example`.
+   Скопируйте `.env.example` в `.env` (`cp` или `copy`) и измените две строки — при запуске без Docker сервисы доступны по `localhost`:
+   ```env
+   DB_HOST=localhost
+   REDIS_URL=redis://localhost:6379/1
+   ```
+   Остальные значения оставьте без изменений.
 
 6. **Примените миграции и создайте суперпользователя**
    ```bash
@@ -344,9 +353,9 @@ ProgressPulse/
 Проект будет доступен по адресу: `http://localhost:8000`
 
 Для фоновых задач (письма) в отдельном терминале запустите воркер Celery:
-```bash
-celery -A progresspulse worker -l info
-```
+   ```bash
+   celery -A progresspulse worker -l info
+   ```
 На Windows добавьте `-P solo`.
 
 ---
@@ -361,7 +370,7 @@ celery -A progresspulse worker -l info
 
 ### Требования
 - VPS с Ubuntu 22.04 или 24.04, пользователь с правами `sudo`
-- Домен, у которого A-записи `your_domain.ru` и `www.your_domain.ru` указывают на IP сервера
+- Домен, у которого A-записи `your_domain.ru` и `www.your_domain.ru` указывают на IP сервера (для пробного запуска без собственного домена подойдёт адрес вида `IP-адрес.nip.io`, но Let's Encrypt может отказать в сертификате для таких общих доменов из-за лимитов)
 - Открытые порты 80 и 443 (при включённом `ufw`: `sudo ufw allow 'Nginx Full'`)
 
 ### Инструкция
@@ -390,12 +399,26 @@ celery -A progresspulse worker -l info
    cd progresspulse
    cp .env.example .env
    ```
-   Отредактируйте `.env`: секретный ключ, пароли PostgreSQL, домен, `DEBUG=False`, данные SMTP.
+Сгенерируйте секретный ключ командой `openssl rand -base64 48` и измените в `.env` следующие строки:
+   ```env
+   SECRET_KEY=<сгенерированный ключ>
+   DEBUG=False
+   ALLOWED_HOSTS=your_domain.ru,www.your_domain.ru
+   CSRF_TRUSTED_ORIGINS=https://your_domain.ru,https://www.your_domain.ru
+   DB_PASSWORD=<надёжный пароль>
+   EMAIL_HOST_PASSWORD=<пароль SMTP>
+   ```
 
-4. **Запустите проект и подготовьте БД**
+   Задайте значения `DB_NAME`, `DB_USER` и `DB_PASSWORD` до первого запуска: PostgreSQL применяет их только при создании тома с данными.
+
+4. **Запустите проект и создайте суперпользователя**
    ```bash
    docker compose up -d --build
-   docker compose exec web python manage.py migrate
+   docker compose logs -f web
+   ```
+   Миграции выполняются автоматически. Дождитесь строки `Listening at: http://0.0.0.0:8000`,
+   нажмите `Ctrl+C` и выполните:
+   ```bash
    docker compose exec web python manage.py createsuperuser
    ```
 
@@ -404,16 +427,16 @@ celery -A progresspulse worker -l info
    Создайте файл `/etc/nginx/sites-available/progresspulse`:
    ```nginx
    server {
-       listen 80;
-       server_name your_domain.ru www.your_domain.ru;
+      listen 80;
+      server_name your_domain.ru www.your_domain.ru;
 
-       location / {
-           proxy_pass http://127.0.0.1:8000;
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-       }
+      location / {
+         proxy_pass http://127.0.0.1:8000;
+         proxy_set_header Host $host;
+         proxy_set_header X-Real-IP $remote_addr;
+         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+         proxy_set_header X-Forwarded-Proto $scheme;
+      }
    }
    ```
    Включите конфигурацию и перезагрузите Nginx:
@@ -428,13 +451,23 @@ celery -A progresspulse worker -l info
    ```bash
    sudo certbot --nginx --redirect -d your_domain.ru -d www.your_domain.ru
    ```
-   Certbot сам добавит HTTPS-блок и редирект с HTTP на HTTPS в конфигурацию Nginx.
+   Certbot запросит email и согласие с условиями, затем сам добавит HTTPS-блок и редирект с HTTP на HTTPS в конфигурацию Nginx.
 
 7. **Проверьте работу**
    ```bash
    curl https://your_domain.ru/api/health/
    sudo certbot renew --dry-run
    ```
+
+### Обновление
+
+```bash
+cd ~/progresspulse
+git pull
+docker compose up -d --build
+```
+
+Не используйте `docker compose down -v` на сервере: флаг `-v` удаляет данные БД.
 
 ### Резервное копирование базы данных (рекомендуется)
 
@@ -451,14 +484,13 @@ celery -A progresspulse worker -l info
    ```
 
 3. **Добавьте строки для ежедневного бэкапа и очистки старых:**
-
    Ежедневный бэкап базы данных в 3:00
-   ```bash
+   ```cron
    0 3 * * * cd $HOME/progresspulse && docker compose exec -T db pg_dump -U <DB_USER> <DB_NAME> > $HOME/backups/backup_$(date +%Y-%m-%d).sql
    ```
 
    Удаление бэкапов старше 14 дней в 4:00
-   ```bash
+   ```cron
    0 4 * * * find $HOME/backups -name "*.sql" -mtime +14 -delete
    ```
 
@@ -469,10 +501,14 @@ celery -A progresspulse worker -l info
    docker compose exec -T db pg_dump -U <DB_USER> <DB_NAME> > ~/backups/backup_$(date +%Y-%m-%d).sql
    ```
 
-5. **Восстановление из бэкапа:**
+5. **Восстановление из бэкапа** (в пустую базу):
    ```bash
    cd ~/progresspulse
+   docker compose stop web celery_worker
+   docker compose exec -T db dropdb -U <DB_USER> <DB_NAME>
+   docker compose exec -T db createdb -U <DB_USER> <DB_NAME>
    docker compose exec -T db psql -U <DB_USER> <DB_NAME> < ~/backups/backup_YYYY-MM-DD.sql
+   docker compose start web celery_worker
    ```
 
 Хранятся последние 14 дней. Для продакшена рекомендуется дополнительно выгружать бэкапы в S3-хранилище или на другой сервер.
