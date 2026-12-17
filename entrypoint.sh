@@ -1,14 +1,11 @@
 #!/bin/sh
+set -e
 
-# Если это celery_worker (по hostname или переменной), не делаем миграции
-if [ "$HOSTNAME" = "progresspulse_celery" ]; then
-    exec celery -A progresspulse worker --loglevel=info
+# Подготовка выполняется только в контейнере, где явно включён флаг (web).
+if [ "$RUN_MIGRATIONS" = "1" ]; then
+    python manage.py migrate --noinput
+    python manage.py collectstatic --noinput --clear
 fi
 
-# Применяем миграции
-python manage.py migrate --noinput
-
-# Собираем статику
-python manage.py collectstatic --noinput --clear
-
-exec gunicorn --bind 0.0.0.0:8000 progresspulse.wsgi:application
+# Запускаем команду, которую передал Dockerfile (CMD) или docker-compose (command).
+exec "$@"
