@@ -289,9 +289,9 @@ ProgressPulse/
    docker compose exec web python manage.py createsuperuser
    ```
 
-После этого проект будет доступен по адресу: `http://localhost:8000`
+   После этого проект будет доступен по адресу: `http://localhost:8000`
 
-Остановка: `docker compose down`. Остановка с удалением данных БД: `docker compose down -v`.
+   Остановка: `docker compose down`. Остановка с удалением данных БД: `docker compose down -v`.
 
 ### Локальный запуск (без Docker)
 
@@ -350,13 +350,13 @@ ProgressPulse/
    python manage.py runserver
    ```
 
-Проект будет доступен по адресу: `http://localhost:8000`
+   Проект будет доступен по адресу: `http://localhost:8000`
 
-Для фоновых задач (письма) в отдельном терминале запустите воркер Celery:
+   Для фоновых задач (письма) в отдельном терминале запустите воркер Celery:
    ```bash
    celery -A progresspulse worker -l info
    ```
-На Windows добавьте `-P solo`.
+   На Windows добавьте `-P solo`.
 
 ---
 
@@ -399,7 +399,7 @@ ProgressPulse/
    cd progresspulse
    cp .env.example .env
    ```
-Сгенерируйте секретный ключ командой `openssl rand -base64 48` и измените в `.env` следующие строки:
+   Сгенерируйте секретный ключ командой `openssl rand -base64 48` и измените в `.env` следующие строки:
    ```env
    SECRET_KEY=<сгенерированный ключ>
    DEBUG=False
@@ -461,17 +461,17 @@ ProgressPulse/
 
 ### Обновление
 
-```bash
-cd ~/progresspulse
-git pull
-docker compose up -d --build
-```
+   ```bash
+   cd ~/progresspulse
+   git pull
+   docker compose up -d --build
+   ```
 
-Не используйте `docker compose down -v` на сервере: флаг `-v` удаляет данные БД.
+   Не используйте `docker compose down -v` на сервере: флаг `-v` удаляет данные БД.
 
 ### Резервное копирование базы данных (рекомендуется)
 
-Подставьте `<DB_USER>` и `<DB_NAME>` из вашего `.env`.
+   Подставьте `<DB_USER>` и `<DB_NAME>` из вашего `.env`.
 
 1. **Создайте папку для бэкапов:**
    ```bash
@@ -511,7 +511,7 @@ docker compose up -d --build
    docker compose start web celery_worker
    ```
 
-Хранятся последние 14 дней. Для продакшена рекомендуется дополнительно выгружать бэкапы в S3-хранилище или на другой сервер.
+   Хранятся последние 14 дней. Для продакшена рекомендуется дополнительно выгружать бэкапы в S3-хранилище или на другой сервер.
 
 ---
 
