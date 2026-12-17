@@ -31,6 +31,9 @@ RUN mkdir -p /app/logs /app/staticfiles && \
 
 USER appuser
 
+# Переключаемся на appuser
+USER appuser
+
 EXPOSE 8000
 
 ENTRYPOINT ["/entrypoint.sh"]
