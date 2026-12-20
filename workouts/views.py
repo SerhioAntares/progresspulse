@@ -619,7 +619,6 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
                 is_public=False,
                 start_date=None,
             )
-            messages.success(request, "План скопирован в ваши планы")
             new_groups = []
             for original_group in original_plan.groups.all():
                 new_groups.append(
@@ -649,8 +648,8 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
                         )
                     )
             Exercise.objects.bulk_create(new_exercises)
-
-            return redirect("plan_detail", plan_id=new_plan.id)
+        messages.success(request, "План скопирован в ваши планы")
+        return redirect("plan_detail", plan_id=new_plan.id)
     else:
         messages.error(request, "Копировать можно только публичные планы")
         return redirect("home")
