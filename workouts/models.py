@@ -6,13 +6,12 @@
 отслеживать прогресс и видеть активность в календаре.
 """
 
-from datetime import date
-
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from workouts.constants import PLAN_DURATION_DAYS
 
@@ -108,7 +107,7 @@ class Plan(models.Model):
 
         if not self.start_date:
             return PlanStatus.INACTIVE
-        if (date.today() - self.start_date).days <= PLAN_DURATION_DAYS:
+        if (timezone.localdate() - self.start_date).days <= PLAN_DURATION_DAYS:
             return PlanStatus.ACTIVE
         else:
             return PlanStatus.COMPLETED

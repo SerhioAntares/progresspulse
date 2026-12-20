@@ -5,6 +5,7 @@ from datetime import date
 
 from django.db import connection
 from django.db.models import BooleanField, Count, Exists, OuterRef, Q, Value
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -75,7 +76,7 @@ class PlanViewSet(ReadOnlyModelViewSet):
             Http404: если план не найден или не принадлежит пользователю.
         """
         plan = self.get_object()
-        plan.start_date = date.today()
+        plan.start_date = timezone.localdate()
         plan.save()
         return Response(PlanDetailSerializer(plan).data)
 
@@ -148,7 +149,7 @@ class LogCreateView(APIView):
         if serializer.is_valid():
             new_status = serializer.validated_data["status"]
             log_info = Log.objects.update_or_create(
-                user=request.user, date=date.today(), defaults={"status": new_status}
+                user=request.user, date=timezone.localdate(), defaults={"status": new_status}
             )
             if log_info[1]:
                 return Response(LogSerializer(log_info[0]).data, status=status.HTTP_201_CREATED)
@@ -200,8 +201,8 @@ class ActivityCalendarView(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=400)
 
-        year = serializer.validated_data.get("year", date.today().year)
-        month = serializer.validated_data.get("month", date.today().month)
+        year = serializer.validated_data.get("year", timezone.localdate().year)
+        month = serializer.validated_data.get("month", timezone.localdate().month)
         data = {"year": year, "month": month}
         logs_queryset = Log.objects.filter(user=request.user, date__year=year, date__month=month)
         logs_by_date = {log.date: log.status for log in logs_queryset}

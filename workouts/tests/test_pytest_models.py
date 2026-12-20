@@ -1,6 +1,7 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 
 from workouts.models import PlanStatus
 from workouts.tests.factories import ExerciseFactory, PlanFactory
@@ -17,9 +18,9 @@ def test_plan_str_returns_name(user):
     "start_date, status",
     [
         (None, PlanStatus.INACTIVE),
-        (date.today(), PlanStatus.ACTIVE),
-        (date.today() - timedelta(days=28), PlanStatus.ACTIVE),
-        (date.today() - timedelta(days=29), PlanStatus.COMPLETED),
+        (timezone.localdate(), PlanStatus.ACTIVE),
+        (timezone.localdate() - timedelta(days=28), PlanStatus.ACTIVE),
+        (timezone.localdate() - timedelta(days=29), PlanStatus.COMPLETED),
     ],
 )
 def test_plan_status(start_date, status):

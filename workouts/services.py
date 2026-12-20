@@ -4,10 +4,9 @@
 для соблюдения принципа единственной ответственности (SRP).
 """
 
-from datetime import date
-
 from django.core.cache import cache
 from django.db.models import BooleanField, Count, Exists, OuterRef, Value
+from django.utils import timezone
 
 from workouts.constants import WEEKDAYS_EN
 from workouts.models import Exercise, ExerciseUnit, Log, Plan, PlanStatus
@@ -147,7 +146,7 @@ def get_user_plans_cached(user):
 
 def today_cache_key(user_id):
     """Формирует ключ кэша для тренировки на сегодня."""
-    return f"today:user:{user_id}:{date.today().isoformat()}"
+    return f"today:user:{user_id}:{timezone.localdate().isoformat()}"
 
 
 def get_today_workout_cached(user):
@@ -156,7 +155,7 @@ def get_today_workout_cached(user):
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
-    today = date.today()
+    today = timezone.localdate()
     plans = user.plans.prefetch_related("groups__exercises")
     ex_to_do = []
     for plan in plans:

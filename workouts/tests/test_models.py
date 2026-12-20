@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 
 from workouts.models import Exercise, Group, Log, Plan
 
@@ -28,13 +29,13 @@ class PlanModelTest(TestCase):
         self.assertEqual(self.plan.status, "inactive")
 
         # ACTIVE
-        self.plan.start_date = date.today()
+        self.plan.start_date = timezone.localdate()
         self.plan.save()
         plan = Plan.objects.get(pk=self.plan.pk)
         self.assertEqual(plan.status, "active")
 
         # COMPLETED
-        self.plan.start_date = date.today() - timedelta(days=30)
+        self.plan.start_date = timezone.localdate() - timedelta(days=30)
         self.plan.save()
         plan = Plan.objects.get(pk=self.plan.pk)
         self.assertEqual(plan.status, "completed")

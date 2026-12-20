@@ -32,8 +32,9 @@ def _send_email_sync(
 
 @shared_task(
     autoretry_for=(smtplib.SMTPException, ConnectionError, TimeoutError),
-    retry_backoff=60,  # 1-я попытка через 60 сек, 2-я через 120, 3-я через 240...
+    retry_backoff=60,  # 3 повтора: через 60, 120 и 240 секунд
     retry_kwargs={"max_retries": 3},  # максимум 3 попытки
+    retry_jitter=False,
 )
 def send_password_reset_email(
     subject_template_name: str,
