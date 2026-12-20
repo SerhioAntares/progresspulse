@@ -10,7 +10,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from decouple import config
+from decouple import Csv, config
 
 # Определяем, запущены ли тесты
 TESTING = "test" in sys.argv or "pytest" in sys.modules
@@ -28,7 +28,7 @@ LOGS_DIR.mkdir(exist_ok=True)
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost").split(",")
-CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="").split(",")
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ============================================
@@ -161,7 +161,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Русский язык для интерфейса пользователя
 LANGUAGE_CODE = "ru"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Asia/Yekaterinburg"
 
 USE_I18N = True
 
@@ -377,5 +377,4 @@ if not DEBUG and not TESTING:
 
     # Дополнительные заголовки безопасности
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_BROWSER_XSS_FILTER = True
     X_FRAME_OPTIONS = "DENY"

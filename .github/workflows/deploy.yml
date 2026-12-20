@@ -74,8 +74,6 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           script: |
-            apt update
-            apt install docker-compose-v2 -y
             cd /root/progresspulse
 
             # 1. Пытаемся обновить код. Если git падает - CD должен упасть, но проект продолжит жить.
@@ -100,18 +98,20 @@ jobs:
 
             # 3. Поднимаем новые контейнеры.
             docker compose up -d
+            docker compose ps --status running | grep -q web || { echo "❌ web не запущен"; exit 1; }
 
-            # 4. Выполняем команды внутри. Если миграции не применятся - это критично, вернем ошибку.
-            if ! docker compose exec -T web python manage.py migrate; then
-              echo "❌ ОШИБКА: не удалось применить миграции. Сайт может работать некорректно!"
-              exit 1
-            fi
-
-            # 5. Собираем статику от root, чтобы appuser не споткнулся о права.
-            if ! docker compose exec -T -u root web python manage.py collectstatic --noinput --ignore="admin/css/*" --ignore="rest_framework/css/*.map"; then
-              echo "❌ ОШИБКА: не удалось собрать статику."
-              exit 1
-            fi
-            docker compose exec -T -u root web chown -R appuser:appuser /app/staticfiles
+            # 4. Ждём, пока приложение ответит на healthcheck
+            for i in $(seq 1 30); do
+              if curl -fsS https://progresspulse.ru/api/health/ > /dev/null; then
+                echo "✅ Приложение отвечает"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "❌ Приложение не поднялось за 60 секунд"
+                docker compose logs --tail 50 web
+                exit 1
+              fi
+              sleep 2
+            done
 
             echo "🚀 Деплой успешно завершен!"

@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from workouts.models import Exercise, Group, Log, Plan
 
@@ -161,7 +162,7 @@ class PlanListViewTest(TestCase):
     def setUp(self) -> None:
         self.user = get_user_model().objects.create_user(username="testuser", password="testpass123")
         self.plan1 = Plan.objects.create(name="A Plan", user=self.user, progress=10)
-        self.plan2 = Plan.objects.create(name="Z Plan", user=self.user, progress=20, start_date=date.today())
+        self.plan2 = Plan.objects.create(name="Z Plan", user=self.user, progress=20, start_date=timezone.localdate())
         self.client.login(username="testuser", password="testpass123")
 
     def test_plan_list_get(self) -> None:
@@ -250,7 +251,7 @@ class TodayWorkoutViewTest(TestCase):
 
     def setUp(self) -> None:
         self.user = get_user_model().objects.create_user(username="testuser", password="testpass123")
-        self.plan = Plan.objects.create(name="Test Plan", user=self.user, progress=10, start_date=date.today())
+        self.plan = Plan.objects.create(name="Test Plan", user=self.user, progress=10, start_date=timezone.localdate())
         self.group = Group.objects.create(
             name="Test Group",
             plan=self.plan,
@@ -310,7 +311,7 @@ class LogADayViewTest(TestCase):
 
     def test_log_delete_today(self) -> None:
         """Проверяет, что без параметров удаляется запись за сегодня."""
-        Log.objects.create(user=self.user, date=date.today(), status="done")
+        Log.objects.create(user=self.user, date=timezone.localdate(), status="done")
         response = self.client.post(reverse("log_delete"))
         self.assertIn(response.status_code, [200, 302])
         self.assertEqual(Log.objects.count(), 0)

@@ -1,9 +1,10 @@
 """Фабрики тестовых объектов для pytest + factory_boy."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import factory
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from workouts.models import Exercise, ExerciseUnit, Group, Log, LogStatus, Plan
 
@@ -55,4 +56,4 @@ class LogFactory(factory.django.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
     status = LogStatus.DONE
-    date = factory.Sequence(lambda n: date.today() - timedelta(days=n))
+    date = factory.Sequence(lambda n: timezone.localdate() - timedelta(days=n))

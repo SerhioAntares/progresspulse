@@ -1,10 +1,9 @@
 """Signals для инвалидации кэша."""
 
-from datetime import date
-
 from django.core.cache import cache
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 from workouts.models import Exercise, Group, Log, Plan
 from workouts.services import plans_cache_key, today_cache_key
@@ -50,5 +49,5 @@ def invalidate_exercise_cache(sender, instance, **kwargs):
 def invalidate_today_cache_on_log_change(sender, instance, **kwargs):
     """Инвалидирует кэш тренировки на сегодня, если изменён
     или удалён лог пользователя за сегодняшний день."""
-    if instance.date == date.today():
+    if instance.date == timezone.localdate():
         cache.delete(today_cache_key(instance.user_id))

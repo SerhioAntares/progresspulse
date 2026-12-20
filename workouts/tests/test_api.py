@@ -4,6 +4,7 @@ from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -16,10 +17,12 @@ class PlanListAPITest(APITestCase):
     def setUp(self) -> None:
         self.user = get_user_model().objects.create_user(username="testuser", password="testpass123")
         self.plan1 = Plan.objects.create(name="A Plan", user=self.user, progress=10)
-        self.plan2 = Plan.objects.create(name="B Plan", user=self.user, progress=20, start_date=date.today())
+        self.plan2 = Plan.objects.create(name="B Plan", user=self.user, progress=20, start_date=timezone.localdate())
         self.other_user = get_user_model().objects.create_user(username="testuser2", password="testpass123")
         self.plan3 = Plan.objects.create(name="C Plan", user=self.other_user, progress=30)
-        self.plan4 = Plan.objects.create(name="D Plan", user=self.other_user, progress=40, start_date=date.today())
+        self.plan4 = Plan.objects.create(
+            name="D Plan", user=self.other_user, progress=40, start_date=timezone.localdate()
+        )
         self.client.login(username="testuser", password="testpass123")
 
     def test_plan_list_authorised(self) -> None:
@@ -103,7 +106,7 @@ class PlanActivateAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["plan_status"], "active")
         self.plan1.refresh_from_db()
-        self.assertEqual(self.plan1.start_date, date.today())
+        self.assertEqual(self.plan1.start_date, timezone.localdate())
 
     def test_other_user_activates(self) -> None:
         """Проверяет активацию плана другого пользователя."""
@@ -135,8 +138,8 @@ class LogCreateAPITest(APITestCase):
         response = self.client.post(reverse("log-create"), data, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["status"], "done")
-        self.assertEqual(response.data["date"], date.today().isoformat())
-        self.assertEqual(Log.objects.filter(user=self.user, date=date.today()).count(), 1)
+        self.assertEqual(response.data["date"], timezone.localdate().isoformat())
+        self.assertEqual(Log.objects.filter(user=self.user, date=timezone.localdate()).count(), 1)
 
     def test_repeat_post_updates(self) -> None:
         """Проверяет обновление отметки о тренировке."""
@@ -146,7 +149,7 @@ class LogCreateAPITest(APITestCase):
         response = self.client.post(reverse("log-create"), data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["status"], "partial")
-        self.assertEqual(Log.objects.filter(user=self.user, date=date.today()).count(), 1)
+        self.assertEqual(Log.objects.filter(user=self.user, date=timezone.localdate()).count(), 1)
 
     def test_invalid_status(self) -> None:
         """Проверяет создание отметки с неправильным статусом."""
@@ -183,8 +186,8 @@ class ActivityCalendarAPITest(APITestCase):
         """Проверяет календарь активности на текущий месяц."""
         response = self.client.get(reverse("activity-calendar"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["year"], date.today().year)
-        self.assertEqual(response.data["month"], date.today().month)
+        self.assertEqual(response.data["year"], timezone.localdate().year)
+        self.assertEqual(response.data["month"], timezone.localdate().month)
 
     def test_specific_month(self) -> None:
         """Проверяет календарь активности на указанный месяц."""

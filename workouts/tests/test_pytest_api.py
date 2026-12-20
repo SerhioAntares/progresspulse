@@ -1,8 +1,9 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from workouts.models import Log
@@ -52,7 +53,7 @@ def test_deleting_log_invalidates_today_cache(client_logged_in, user):
         assert response.status_code == 200
         assert response.json()["has_log"] is True
         assert cache.get(today_cache_key(user.id)) is not None
-        Log.objects.filter(user=user, date=date.today()).delete()
+        Log.objects.filter(user=user, date=timezone.localdate()).delete()
         response = client_logged_in.get("/api/today/")
         assert response.status_code == 200
         assert response.json()["has_log"] is False

@@ -15,10 +15,12 @@ from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django_ratelimit.decorators import ratelimit
 
@@ -536,7 +538,7 @@ def plan_activate(request, plan_id: int) -> HttpResponse:
     if plan is None:
         return redirect("plans")
 
-    plan.start_date = date.today()
+    plan.start_date = timezone.localdate()
     plan.save()
     messages.success(request, "План активирован")
     logger.info(f"Пользователь {request.user} активировал план '{plan.name}' (ID: {plan.id})")
@@ -604,49 +606,51 @@ def copy_plan(request, plan_id: int) -> HttpResponse:
         у какого пользователя скопирован.
     """
 
-    original_plan = get_object_or_404(Plan.objects.prefetch_related("groups__exercises"), id=plan_id)
+    original_plan = get_object_or_404(
+        Plan.objects.select_related("user").prefetch_related("groups__exercises"), id=plan_id
+    )
     if original_plan.is_public or original_plan.user == request.user:
-        new_plan = Plan.objects.create(
-            name=original_plan.name,
-            description=f"План скопирован от {original_plan.user}\n\n{original_plan.description}",
-            user=request.user,
-            progress=original_plan.progress,
-            is_public=False,
-            start_date=None,
-        )
-        messages.success(request, "План скопирован в ваши планы")
-        new_groups = []
-        for original_group in original_plan.groups.all():
-            new_groups.append(
-                Group(
-                    plan=new_plan,
-                    name=original_group.name,
-                    monday=original_group.monday,
-                    tuesday=original_group.tuesday,
-                    wednesday=original_group.wednesday,
-                    thursday=original_group.thursday,
-                    friday=original_group.friday,
-                    saturday=original_group.saturday,
-                    sunday=original_group.sunday,
-                )
+        with transaction.atomic():
+            new_plan = Plan.objects.create(
+                name=original_plan.name,
+                description=f"План скопирован от {original_plan.user}\n\n{original_plan.description}",
+                user=request.user,
+                progress=original_plan.progress,
+                is_public=False,
+                start_date=None,
             )
-        Group.objects.bulk_create(new_groups)
-        new_exercises = []
-        for i, original_group in enumerate(original_plan.groups.all()):
-            new_group = new_groups[i]
-            for original_exercise in original_group.exercises.all():
-                new_exercises.append(
-                    Exercise(
-                        group=new_group,
-                        name=original_exercise.name,
-                        unit=original_exercise.unit,
-                        base_value=original_exercise.base_value,
-                        progress=original_exercise.progress,
+            messages.success(request, "План скопирован в ваши планы")
+            new_groups = []
+            for original_group in original_plan.groups.all():
+                new_groups.append(
+                    Group(
+                        plan=new_plan,
+                        name=original_group.name,
+                        monday=original_group.monday,
+                        tuesday=original_group.tuesday,
+                        wednesday=original_group.wednesday,
+                        thursday=original_group.thursday,
+                        friday=original_group.friday,
+                        saturday=original_group.saturday,
+                        sunday=original_group.sunday,
                     )
                 )
-        Exercise.objects.bulk_create(new_exercises)
+            Group.objects.bulk_create(new_groups)
+            new_exercises = []
+            for new_group, original_group in zip(new_groups, original_plan.groups.all(), strict=False):
+                for original_exercise in original_group.exercises.all():
+                    new_exercises.append(
+                        Exercise(
+                            group=new_group,
+                            name=original_exercise.name,
+                            unit=original_exercise.unit,
+                            base_value=original_exercise.base_value,
+                            progress=original_exercise.progress,
+                        )
+                    )
+            Exercise.objects.bulk_create(new_exercises)
 
-        return redirect("plan_detail", plan_id=new_plan.id)
+            return redirect("plan_detail", plan_id=new_plan.id)
     else:
         messages.error(request, "Копировать можно только публичные планы")
         return redirect("home")
@@ -742,10 +746,12 @@ def today_workout(request) -> HttpResponse:
     users_plans = request.user.plans.prefetch_related("groups__exercises")
     for plan in users_plans:
         if plan.status == PlanStatus.ACTIVE:
-            for ex, value in ex_for_day(plan, (date.today() - plan.start_date).days, date.today().weekday()).items():
+            for ex, value in ex_for_day(
+                plan, (timezone.localdate() - plan.start_date).days, timezone.localdate().weekday()
+            ).items():
                 if value is not None:
                     ex_to_do.append((ex[0], value))
-    has_log = Log.objects.filter(user=request.user, date=date.today()).exists()
+    has_log = Log.objects.filter(user=request.user, date=timezone.localdate()).exists()
     return render(request, "today_workout.html", {"ex_to_do": ex_to_do, "has_log": has_log})
 
 
@@ -778,9 +784,9 @@ def log_a_day(request) -> HttpResponse:
     ):
         return HttpResponseBadRequest("Некорректный статус")
     try:
-        year_int = int(year) if year else date.today().year
-        month_int = int(month) if month else date.today().month
-        day_int = int(day) if day else date.today().day
+        year_int = int(year) if year else timezone.localdate().year
+        month_int = int(month) if month else timezone.localdate().month
+        day_int = int(day) if day else timezone.localdate().day
         date_to_log = date(year_int, month_int, day_int)
     except (ValueError, TypeError):
         return HttpResponseBadRequest("Некорректная дата")
@@ -820,7 +826,7 @@ def log_delete(request) -> HttpResponse:
             return HttpResponseBadRequest("Некорректная дата")
         link = reverse("activity_calendar_by_date", kwargs={"year": int(year), "month": int(month)})
     else:
-        date_to_delete = date.today()
+        date_to_delete = timezone.localdate()
         link = reverse("today_workout")
     Log.objects.filter(user=request.user, date=date_to_delete).delete()
     messages.success(request, "Запись отменена")
@@ -848,8 +854,8 @@ def activity_calendar(request, year: int | None = None, month: int | None = None
     selected_day = request.GET.get("day")
     has_log = False
     if year is None and month is None:
-        year = date.today().year
-        month = date.today().month
+        year = timezone.localdate().year
+        month = timezone.localdate().month
 
     if selected_day:
         try:
