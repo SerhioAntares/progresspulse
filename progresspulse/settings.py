@@ -5,6 +5,7 @@
 шаблонов и аутентификации. Основные настройки загружаются из .env.
 """
 
+import logging
 import os
 import sys
 from datetime import timedelta
@@ -27,6 +28,14 @@ LOGS_DIR.mkdir(exist_ok=True)
 # Настройки загружаются из .env файла для безопасности
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
+# Флаг для нагрузочного тестирования: отключает лимиты запросов.
+# Не включать в продакшене.
+LOAD_TESTING = config("LOAD_TESTING", default=False, cast=bool)
+if LOAD_TESTING:
+    logging.getLogger("django").warning(
+        "LOAD_TESTING включён: ограничения частоты запросов отключены. "
+        "Такая конфигурация не должна работать в продакшене."
+    )
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost").split(",")
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -62,16 +71,17 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
-    "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-    ],
+    "DEFAULT_THROTTLE_CLASSES": (
+        []
+        if TESTING or LOAD_TESTING
+        else [
+            "rest_framework.throttling.AnonRateThrottle",
+            "rest_framework.throttling.UserRateThrottle",
+        ]
+    ),
     "DEFAULT_THROTTLE_RATES": {"anon": "20/min", "user": "100/min", "token": "5/min"},
     "NUM_PROXIES": 1,
 }
-if TESTING:
-    # В тестах отключаем лимиты, чтобы они не мешали
-    REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "ProgressPulse API",
@@ -132,6 +142,7 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD"),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default="5432"),
+        "CONN_MAX_AGE": config("CONN_MAX_AGE", default=60, cast=int),
     }
 }
 

@@ -3,6 +3,7 @@
 from calendar import Calendar
 from datetime import date
 
+from django.conf import settings
 from django.db import connection
 from django.db.models import BooleanField, Count, Exists, OuterRef, Q, Value
 from django.utils import timezone
@@ -223,7 +224,7 @@ class TokenRateThrottle(AnonRateThrottle):
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
-    throttle_classes = [TokenRateThrottle]
+    throttle_classes = [] if settings.LOAD_TESTING else [TokenRateThrottle]
 
 
 class HealthCheckView(APIView):
